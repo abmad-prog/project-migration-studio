@@ -72,7 +72,8 @@ function AdDetailPage(): React.JSX.Element {
 
   const { data: similarAds = [] } = useQuery({
     queryKey: ["ads", "similar", ad?.categories?.slug],
-    queryFn: () => fetchAds({ category: ad?.categories?.slug }),
+    queryFn: () =>
+      fetchAds(ad?.categories?.slug !== undefined ? { category: ad.categories.slug } : {}),
     enabled: ad?.categories?.slug !== undefined,
   });
 

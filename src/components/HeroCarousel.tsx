@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
 import banner1 from "@/assets/banner1.webp";
 import banner2 from "@/assets/banner2.webp";
 import { cn } from "@/lib/utils";
@@ -11,8 +10,7 @@ const SLIDES = [
 ];
 
 export function HeroCarousel(): React.JSX.Element {
-  const autoplay = useRef(Autoplay({ delay: 3500, stopOnInteraction: false, stopOnMouseEnter: true }));
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" }, [autoplay.current]);
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const [selected, setSelected] = useState(0);
 
   const scrollTo = useCallback((idx: number): void => {
@@ -26,7 +24,11 @@ export function HeroCarousel(): React.JSX.Element {
     const onSelect = (): void => setSelected(emblaApi.selectedScrollSnap());
     onSelect();
     emblaApi.on("select", onSelect);
+    const timer = window.setInterval(() => {
+      emblaApi.scrollNext();
+    }, 3500);
     return () => {
+      window.clearInterval(timer);
       emblaApi.off("select", onSelect);
     };
   }, [emblaApi]);
