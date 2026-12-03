@@ -1,0 +1,155 @@
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+
+export type ProfileRow = Tables<"profiles">;
+
+export interface AuthContextValue {
+  userId: string | null;
+  email: string | null;
+  profile: ProfileRow | null;
+  isAdmin: boolean;
+  isLoading: boolean;
+  unreadNotifications: number;
+  refreshProfile: () => Promise<void>;
+  signOut: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }): React.JSX.Element {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
+  const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+
+  const loadUserDetails = useCallback(async (uid: string, userEmail: string | null): Promise<void> => {
+    const [profileRes, rolesRes, notifRes] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", uid).maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", uid),
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", uid)
+        .eq("is_read", false),
+    ]);
+
+    setUserId(uid);
+    setEmail(userEmail);
+    setProfile(profileRes.data ?? null);
+    const roles = rolesRes.data ?? [];
+    setIsAdmin(roles.some((r) => r.role === "admin" || r.role === "super_admin"));
+    setUnreadNotifications(notifRes.count ?? 0);
+    setIsLoading(false);
+  }, []);
+
+  const refreshProfile = useCallback(async (): Promise<void> => {
+    const { data } = await supabase.auth.getUser();
+    if (data.user !== null) {
+      await loadUserDetails(data.user.id, data.user.email ?? null);
+    } else {
+      setUserId(null);
+      setEmail(null);
+      setProfile(null);
+      setIsAdmin(false);
+      setUnreadNotifications(0);
+      setIsLoading(false);
+    }
+  }, [loadUserDetails]);
+
+  useEffect(() => {
+    void refreshProfile();
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") {
+        return;
+      }
+      if (event === "SIGNED_OUT" || session === null) {
+        setUserId(null);
+        setEmail(null);
+        setProfile(null);
+        setIsAdmin(false);
+        setUnreadNotifications(0);
+        setIsLoading(false);
+        void router.invalidate();
+        return;
+      }
+      void loadUserDetails(session.user.id, session.user.email ?? null);
+      void router.invalidate();
+      void queryClient.invalidateQueries();
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, [loadUserDetails, queryClient, refreshProfile, router]);
+
+  useEffect(() => {
+    if (userId === null) {
+      return;
+    }
+    const channel = supabase
+      .channel(`notif-${userId}-${Math.random().toString(36).slice(2)}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          setUnreadNotifications((c) => c + 1);
+          void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient, userId]);
+
+  const signOut = useCallback(async (): Promise<void> => {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    setUserId(null);
+    setEmail(null);
+    setProfile(null);
+    setIsAdmin(false);
+    setUnreadNotifications(0);
+    void router.navigate({ to: "/login", replace: true });
+  }, [queryClient, router]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        userId,
+        email,
+        profile,
+        isAdmin,
+        isLoading,
+        unreadNotifications,
+        refreshProfile,
+        signOut,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (ctx === null) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+  return ctx;
+}
