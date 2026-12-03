@@ -1,0 +1,111 @@
+{
+  "source": "code-archive",
+  "projectName": "GO Marketplace",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "React (Vite + React Router + Redux + TanStack Query) + Express API",
+      "outcome": "migrate",
+      "status": "in_progress",
+      "next_action": "Recreate all public, dashboard, messaging, and admin routes and UI in TanStack Start with Tailwind v4"
+    },
+    {
+      "capability": "schema",
+      "source": "Prisma PostgreSQL (User, Category, Ad, Conversation, ConversationParticipant, Message, Favorite, Notification, Report)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Create equivalent PostgreSQL tables, enums, indexes, grants, and RLS policies in Lovable Cloud"
+    },
+    {
+      "capability": "records",
+      "source": "PostgreSQL via Prisma (no record export attached in archive)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Request CSV/JSON exports of application tables from the user after preview"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "Custom JWT + Passport Local/Google OAuth on Prisma User table",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Replace with Lovable Cloud Auth (email/password + Google sign-in), maintain legacy_user_id mapping table, and request user export for first-login email verification and password setup"
+    },
+    {
+      "capability": "authorization",
+      "source": "Role enum (USER, ADMIN, SUPER_ADMIN) and ownership checks in Express middleware",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Implement separate user_roles table with has_role() security-definer function and RLS policies for user ownership and admin moderation"
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "Cloudinary (ad images, user avatars/covers, chat media/voice notes)",
+      "outcome": "migrate_or_preserve",
+      "status": "pending",
+      "next_action": "Support Lovable Cloud Storage for uploads and preserve existing Cloudinary URLs in records; optionally allow Brevo/Cloudinary keys if user wants external providers"
+    },
+    {
+      "capability": "external_providers",
+      "source": "Brevo transactional email (contact form) and Cloudinary media",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Preserve Brevo HTTP API support for contact form (using BREVO_API_KEY secret when configured, plus storing contact messages in DB as fallback) and Lovable Cloud Storage for media uploads"
+    },
+    {
+      "capability": "realtime_messaging",
+      "source": "Socket.io (live chat messages, typing indicators, online presence, notification badges)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Replace Socket.io with Lovable Cloud Realtime (postgres_changes + presence) for live chat and notifications"
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "Express /api/v1/* REST endpoints (internal SPA API)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "Replace internal SPA API calls with Lovable Cloud client queries and TanStack Start server functions"
+    },
+    {
+      "capability": "callbacks",
+      "source": "Google OAuth callback (/api/v1/auth/google/callback)",
+      "outcome": "replace",
+      "status": "pending",
+      "next_action": "Replaced by Lovable Cloud managed authentication flows"
+    },
+    {
+      "capability": "webhooks",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "complete",
+      "next_action": "None"
+    },
+    {
+      "capability": "schedules",
+      "source": "None detected",
+      "outcome": "none",
+      "status": "complete",
+      "next_action": "None"
+    },
+    {
+      "capability": "secrets",
+      "source": "BREVO_API_KEY (contact form email); replaced: DATABASE_URL, JWT_*, GOOGLE_*, CLOUDINARY_*",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "Request BREVO_API_KEY via secure secret form if user wants contact emails forwarded via Brevo"
+    },
+    {
+      "capability": "cutover",
+      "source": "Vercel frontend + Railway/Heroku Express backend",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "After data import and verification, publish on Lovable and point custom domain if desired"
+    },
+    {
+      "capability": "verification",
+      "source": "Full-stack marketplace verification",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "Verify build, lint, tests, public browsing, auth signup/login, ad CRUD, favorites, messaging, reports, and admin screens"
+    }
+  ]
+}
