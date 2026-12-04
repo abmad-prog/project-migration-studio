@@ -5,12 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type ProfileRow = Tables<"profiles">;
+export type AppRole = "user" | "admin" | "super_admin";
 
 export interface AuthContextValue {
   userId: string | null;
   email: string | null;
   profile: ProfileRow | null;
+  roles: AppRole[];
   isAdmin: boolean;
+  isSuperAdmin: boolean;
+  isBanned: boolean;
   isLoading: boolean;
   unreadNotifications: number;
   refreshProfile: () => Promise<void>;
@@ -23,7 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
   const [userId, setUserId] = useState<string | null>(null);
   const [email, setEmail] = useState<string | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [isBanned, setIsBanned] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const queryClient = useQueryClient();
@@ -42,9 +49,13 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
 
     setUserId(uid);
     setEmail(userEmail);
-    setProfile(profileRes.data ?? null);
-    const roles = rolesRes.data ?? [];
-    setIsAdmin(roles.some((r) => r.role === "admin" || r.role === "super_admin"));
+    const loadedProfile = profileRes.data ?? null;
+    setProfile(loadedProfile);
+    const roleList: AppRole[] = (rolesRes.data ?? []).map((r) => r.role);
+    setRoles(roleList);
+    setIsSuperAdmin(roleList.includes("super_admin"));
+    setIsAdmin(roleList.includes("admin") || roleList.includes("super_admin"));
+    setIsBanned(loadedProfile?.status === "BANNED");
     setUnreadNotifications(notifRes.count ?? 0);
     setIsLoading(false);
   }, []);
@@ -57,7 +68,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
       setUserId(null);
       setEmail(null);
       setProfile(null);
+      setRoles([]);
       setIsAdmin(false);
+      setIsSuperAdmin(false);
+      setIsBanned(false);
       setUnreadNotifications(0);
       setIsLoading(false);
     }
@@ -74,7 +88,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
         setUserId(null);
         setEmail(null);
         setProfile(null);
+        setRoles([]);
         setIsAdmin(false);
+        setIsSuperAdmin(false);
+        setIsBanned(false);
         setUnreadNotifications(0);
         setIsLoading(false);
         void router.invalidate();
@@ -123,7 +140,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
     setUserId(null);
     setEmail(null);
     setProfile(null);
+    setRoles([]);
     setIsAdmin(false);
+    setIsSuperAdmin(false);
+    setIsBanned(false);
     setUnreadNotifications(0);
     void router.navigate({ to: "/login", replace: true });
   }, [queryClient, router]);
@@ -134,7 +154,10 @@ export function AuthProvider({ children }: { children: ReactNode }): React.JSX.E
         userId,
         email,
         profile,
+        roles,
         isAdmin,
+        isSuperAdmin,
+        isBanned,
         isLoading,
         unreadNotifications,
         refreshProfile,

@@ -100,6 +100,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "ads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       categories: {
@@ -190,6 +197,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "conversation_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       conversations: {
@@ -222,6 +236,64 @@ export type Database = {
           },
         ]
       }
+      delivery_companies: {
+        Row: {
+          base_fee_dzd: number
+          created_at: string
+          estimated_days: string
+          id: string
+          is_active: boolean
+          name: string
+          name_ar: string
+          name_fr: string
+          phone: string | null
+          slug: string
+          sort_order: number
+          supports_cod: boolean
+          supports_home_delivery: boolean
+          supports_stop_desk: boolean
+          updated_at: string
+          website: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          base_fee_dzd?: number
+          created_at?: string
+          estimated_days?: string
+          id?: string
+          is_active?: boolean
+          name: string
+          name_ar: string
+          name_fr: string
+          phone?: string | null
+          slug: string
+          sort_order?: number
+          supports_cod?: boolean
+          supports_home_delivery?: boolean
+          supports_stop_desk?: boolean
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          base_fee_dzd?: number
+          created_at?: string
+          estimated_days?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+          name_ar?: string
+          name_fr?: string
+          phone?: string | null
+          slug?: string
+          sort_order?: number
+          supports_cod?: boolean
+          supports_home_delivery?: boolean
+          supports_stop_desk?: boolean
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       favorites: {
         Row: {
           ad_id: string
@@ -252,6 +324,13 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "favorites_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -362,10 +441,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "messages_sender_id_fkey"
             columns: ["sender_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -410,7 +503,63 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      platform_settings: {
+        Row: {
+          announcement_banner: string | null
+          id: number
+          maintenance_mode: boolean
+          max_images_per_ad: number
+          require_ad_approval: boolean
+          site_name: string
+          support_email: string | null
+          support_phone: string | null
+          support_whatsapp: string | null
+          tagline_ar: string
+          tagline_en: string
+          tagline_fr: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          announcement_banner?: string | null
+          id?: number
+          maintenance_mode?: boolean
+          max_images_per_ad?: number
+          require_ad_approval?: boolean
+          site_name?: string
+          support_email?: string | null
+          support_phone?: string | null
+          support_whatsapp?: string | null
+          tagline_ar?: string
+          tagline_en?: string
+          tagline_fr?: string
+          updated_at?: string
+        }
+        Update: {
+          announcement_banner?: string | null
+          id?: number
+          maintenance_mode?: boolean
+          max_images_per_ad?: number
+          require_ad_approval?: boolean
+          site_name?: string
+          support_email?: string | null
+          support_phone?: string | null
+          support_whatsapp?: string | null
+          tagline_ar?: string
+          tagline_en?: string
+          tagline_fr?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -517,6 +666,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "reports_reported_by_id_fkey"
+            columns: ["reported_by_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       saved_searches: {
@@ -568,6 +724,13 @@ export type Database = {
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "saved_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "public_seller_profiles"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -594,7 +757,43 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_seller_profiles: {
+        Row: {
+          avatar: string | null
+          bio: string | null
+          commune: string | null
+          cover_image: string | null
+          created_at: string | null
+          id: string | null
+          is_verified: boolean | null
+          name: string | null
+          wilaya: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar?: string | null
+          bio?: string | null
+          commune?: string | null
+          cover_image?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_verified?: boolean | null
+          name?: string | null
+          wilaya?: string | null
+        }
+        Update: {
+          avatar?: string | null
+          bio?: string | null
+          commune?: string | null
+          cover_image?: string | null
+          created_at?: string | null
+          id?: string | null
+          is_verified?: boolean | null
+          name?: string | null
+          wilaya?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
@@ -605,11 +804,13 @@ export type Database = {
         Returns: boolean
       }
       increment_ad_views: { Args: { _ad_id: string }; Returns: undefined }
+      is_active_user: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
       is_conversation_participant: {
         Args: { _conversation_id: string; _user_id: string }
         Returns: boolean
       }
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       start_or_get_conversation: {
         Args: { _ad_id?: string; _other_user_id: string }
         Returns: string

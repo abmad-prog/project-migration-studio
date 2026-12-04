@@ -8,6 +8,13 @@
       "when": 1796271451212,
       "tag": "0000_create_mega_marketplace_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796343911058,
+      "tag": "0001_security_hardening_delivery_and_super_admin",
+      "breakpoints": true
     }
   ]
 }

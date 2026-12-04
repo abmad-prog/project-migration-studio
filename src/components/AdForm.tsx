@@ -4,7 +4,7 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   ALGERIA_WILAYAS,
-  DELIVERY_OPTIONS,
+  formatDzd,
   getCommunesForWilaya,
   isValidAlgerianPhone,
   PAYMENT_OPTIONS,
@@ -13,7 +13,10 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import {
   fetchCategories,
+  fetchDeliveryCompanies,
+  fetchPlatformSettings,
   getLocalizedCategoryName,
+  getLocalizedDeliveryName,
   uploadMarketplaceFile,
   type AdCondition,
   type AdRow,
@@ -42,9 +45,18 @@ interface AdFormProps {
 }
 
 export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.JSX.Element {
-  const { userId, profile } = useAuth();
+  const { userId, profile, isBanned } = useAuth();
   const { lang } = useI18n();
   const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const { data: deliveryCompanies = [] } = useQuery({
+    queryKey: ["delivery-companies"],
+    queryFn: () => fetchDeliveryCompanies(false),
+  });
+  const { data: settings } = useQuery({
+    queryKey: ["platform-settings"],
+    queryFn: fetchPlatformSettings,
+  });
+  const maxImages = settings?.max_images_per_ad ?? 8;
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -76,7 +88,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
     if (userId === null || e.target.files === null) {
       return;
     }
-    const files = Array.from(e.target.files).slice(0, 8 - images.length);
+    const files = Array.from(e.target.files).slice(0, maxImages - images.length);
     if (files.length === 0) {
       return;
     }
@@ -93,8 +105,12 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
     }
   }
 
-  async function handleFormSubmit(e: React.FormEvent): Promise<void> {
+  async function handleFormSubmit(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
+    if (isBanned) {
+      toast.error("Your account is restricted from publishing or editing listings");
+      return;
+    }
     const numericPrice = Number(price);
     if (!Number.isFinite(numericPrice) || numericPrice < 0) {
       toast.error("Enter a valid price in DZD");
@@ -137,16 +153,23 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
   }
 
   return (
-    <form onSubmit={(e) => void handleFormSubmit(e)} className="bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-card space-y-6">
+    <form
+      onSubmit={(e) => {
+        void handleFormSubmit(e);
+      }}
+      className="bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-card space-y-6"
+    >
       <div className="space-y-3">
-        <label className="block text-sm font-bold">Photos (up to 8)</label>
+        <label className="block text-sm font-bold">Photos (up to {maxImages})</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {images.map((url) => (
             <div key={url} className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-border bg-muted">
               <img src={url} alt="" className="w-full h-full object-cover" />
               <button
                 type="button"
-                onClick={() => setImages((prev) => prev.filter((item) => item !== url))}
+                onClick={() => {
+                  setImages((prev) => prev.filter((item) => item !== url));
+                }}
                 aria-label="Remove image"
                 className="absolute top-2 end-2 w-7 h-7 rounded-full bg-dark-surface/80 text-primary-foreground flex items-center justify-center"
               >
@@ -154,7 +177,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
               </button>
             </div>
           ))}
-          {images.length < 8 && (
+          {images.length < maxImages && (
             <label className="aspect-[4/3] rounded-2xl border-2 border-dashed border-border hover:border-brand-pink bg-muted/60 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-muted-foreground hover:text-brand-pink transition-colors">
               <ImagePlus size={22} />
               <span className="text-xs font-semibold">{uploading ? "Uploading..." : "Add Photos"}</span>
@@ -163,7 +186,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
                 accept="image/*"
                 multiple
                 disabled={uploading}
-                onChange={(e) => void handleFiles(e)}
+                onChange={(e) => {
+                  void handleFiles(e);
+                }}
                 className="hidden"
               />
             </label>
@@ -180,7 +205,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
             minLength={4}
             maxLength={120}
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+            }}
             placeholder="e.g. Renault Clio 4 GT Line 2019 — Very Clean"
             className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
           />
@@ -191,7 +218,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           <select
             required
             value={categoryId !== "" ? categoryId : (categories[0]?.id ?? "")}
-            onChange={(e) => setCategoryId(e.target.value)}
+            onChange={(e) => {
+              setCategoryId(e.target.value);
+            }}
             className="w-full h-11 px-3.5 rounded-xl bg-muted border border-border text-sm outline-none"
           >
             {categories.map((cat) => (
@@ -228,7 +257,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
             min={0}
             step={1}
             value={price}
-            onChange={(e) => setPrice(e.target.value)}
+            onChange={(e) => {
+              setPrice(e.target.value);
+            }}
             placeholder="25000"
             className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
           />
@@ -239,7 +270,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
             <input
               type="checkbox"
               checked={negotiable}
-              onChange={(e) => setNegotiable(e.target.checked)}
+              onChange={(e) => {
+                setNegotiable(e.target.checked);
+              }}
               className="rounded border-border"
             />
             Price is negotiable
@@ -269,7 +302,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           <label className="block text-xs font-semibold mb-1.5">Commune</label>
           <select
             value={commune}
-            onChange={(e) => setCommune(e.target.value)}
+            onChange={(e) => {
+              setCommune(e.target.value);
+            }}
             className="w-full h-11 px-3.5 rounded-xl bg-muted border border-border text-sm outline-none"
           >
             <option value="">Select commune</option>
@@ -286,7 +321,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           <input
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+            }}
             placeholder="0550 12 34 56"
             className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
           />
@@ -297,7 +334,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           <input
             type="tel"
             value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
+            onChange={(e) => {
+              setWhatsapp(e.target.value);
+            }}
             placeholder="0550 12 34 56"
             className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
           />
@@ -311,29 +350,34 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           minLength={10}
           rows={5}
           value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          onChange={(e) => {
+            setDescription(e.target.value);
+          }}
           placeholder="Describe condition, specifications, warranty, or meeting location..."
           className="w-full p-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
         />
       </div>
 
       <div className="space-y-2.5">
-        <p className="text-xs font-semibold">Delivery Options</p>
+        <p className="text-xs font-semibold">Delivery Companies & Options</p>
         <div className="flex flex-wrap gap-2">
-          {DELIVERY_OPTIONS.map((opt) => {
-            const active = deliveryOptions.includes(opt.id);
+          {deliveryCompanies.map((company) => {
+            const active = deliveryOptions.includes(company.slug);
             return (
               <button
-                key={opt.id}
+                key={company.id}
                 type="button"
-                onClick={() => toggleArray(deliveryOptions, opt.id, setDeliveryOptions)}
+                onClick={() => {
+                  toggleArray(deliveryOptions, company.slug, setDeliveryOptions);
+                }}
                 className={
                   active
                     ? "px-3.5 py-2 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold"
                     : "px-3.5 py-2 rounded-full bg-muted text-foreground/80 border border-border text-xs font-medium"
                 }
               >
-                {opt[lang]}
+                {getLocalizedDeliveryName(company, lang)}
+                {company.base_fee_dzd > 0 ? ` · ${formatDzd(company.base_fee_dzd, lang)}` : ""}
               </button>
             );
           })}
@@ -349,7 +393,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => toggleArray(paymentOptions, opt.id, setPaymentOptions)}
+                onClick={() => {
+                  toggleArray(paymentOptions, opt.id, setPaymentOptions);
+                }}
                 className={
                   active
                     ? "px-3.5 py-2 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold"
@@ -365,7 +411,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
 
       <button
         type="submit"
-        disabled={submitting || uploading}
+        disabled={submitting || uploading || isBanned}
         className="w-full sm:w-auto px-8 h-12 rounded-xl bg-brand-gradient text-primary-foreground text-sm font-bold shadow-card hover:opacity-95 disabled:opacity-60"
       >
         {submitting ? "Saving..." : submitLabel}

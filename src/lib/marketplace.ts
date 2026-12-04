@@ -8,17 +8,26 @@ export type ProfileRow = Tables<"profiles">;
 export type SavedSearchRow = Tables<"saved_searches">;
 export type NotificationRow = Tables<"notifications">;
 export type ReportRow = Tables<"reports">;
+export type DeliveryCompanyRow = Tables<"delivery_companies">;
+export type PlatformSettingsRow = Tables<"platform_settings">;
 export type AdCondition = Enums<"ad_condition">;
 export type AdStatus = Enums<"ad_status">;
 export type ReportReason = Enums<"report_reason">;
 export type ReportStatus = Enums<"report_status">;
 
+export interface PublicSellerProfile {
+  id: string | null;
+  name: string | null;
+  avatar: string | null;
+  is_verified: boolean | null;
+  wilaya: string | null;
+  commune: string | null;
+  created_at: string | null;
+}
+
 export interface AdWithRelations extends AdRow {
   categories: Pick<CategoryRow, "id" | "name" | "name_fr" | "name_ar" | "slug" | "icon"> | null;
-  profiles: Pick<
-    ProfileRow,
-    "id" | "name" | "avatar" | "is_verified" | "wilaya" | "commune" | "phone" | "whatsapp" | "created_at"
-  > | null;
+  profiles: PublicSellerProfile | null;
 }
 
 export interface CategoryWithCount extends CategoryRow {
@@ -52,6 +61,67 @@ export function getLocalizedCategoryName(
   return cat.name;
 }
 
+export function getLocalizedDeliveryName(
+  company: Pick<DeliveryCompanyRow, "name" | "name_fr" | "name_ar">,
+  lang: Language,
+): string {
+  if (lang === "ar") {
+    return company.name_ar;
+  }
+  if (lang === "fr") {
+    return company.name_fr;
+  }
+  return company.name;
+}
+
+export async function fetchDeliveryCompanies(includeInactive = false): Promise<DeliveryCompanyRow[]> {
+  let query = supabase
+    .from("delivery_companies")
+    .select("*")
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
+  if (!includeInactive) {
+    query = query.eq("is_active", true);
+  }
+  const { data, error } = await query;
+  if (error !== null) {
+    throw new Error(error.message);
+  }
+  return data ?? [];
+}
+
+export async function fetchPlatformSettings(): Promise<PlatformSettingsRow | null> {
+  const { data, error } = await supabase
+    .from("platform_settings")
+    .select("*")
+    .eq("id", 1)
+    .maybeSingle();
+  if (error !== null) {
+    throw new Error(error.message);
+  }
+  return data ?? null;
+}
+
+export async function fetchPublicSellerProfiles(
+  userIds: string[],
+): Promise<Map<string, PublicSellerProfile>> {
+  const uniqueIds = Array.from(new Set(userIds.filter((uid) => uid !== "")));
+  const map = new Map<string, PublicSellerProfile>();
+  if (uniqueIds.length === 0) {
+    return map;
+  }
+  const { data } = await supabase
+    .from("public_seller_profiles")
+    .select("id, name, avatar, is_verified, wilaya, commune, created_at")
+    .in("id", uniqueIds);
+  for (const row of data ?? []) {
+    if (row.id !== null) {
+      map.set(row.id, row);
+    }
+  }
+  return map;
+}
+
 export async function fetchCategories(): Promise<CategoryWithCount[]> {
   const [catsRes, adsRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
@@ -76,9 +146,7 @@ export async function fetchCategories(): Promise<CategoryWithCount[]> {
 export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRelations[]> {
   let query = supabase
     .from("ads")
-    .select(
-      "*, categories(id, name, name_fr, name_ar, slug, icon), profiles(id, name, avatar, is_verified, wilaya, commune, phone, whatsapp, created_at)",
-    )
+    .select("*, categories(id, name, name_fr, name_ar, slug, icon)")
     .eq("status", "ACTIVE");
 
   if (filters.q !== undefined && filters.q.trim() !== "") {
@@ -129,7 +197,12 @@ export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRel
     throw new Error(error.message);
   }
 
-  const rows: AdWithRelations[] = data ?? [];
+  const rawRows = data ?? [];
+  const sellerMap = await fetchPublicSellerProfiles(rawRows.map((r) => r.user_id));
+  const rows: AdWithRelations[] = rawRows.map((row) => ({
+    ...row,
+    profiles: sellerMap.get(row.user_id) ?? null,
+  }));
   if (filters.category !== undefined && filters.category !== "") {
     return rows.filter((ad) => ad.categories?.slug === filters.category);
   }
@@ -139,16 +212,21 @@ export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRel
 export async function fetchAdById(id: string): Promise<AdWithRelations | null> {
   const { data, error } = await supabase
     .from("ads")
-    .select(
-      "*, categories(id, name, name_fr, name_ar, slug, icon), profiles(id, name, avatar, is_verified, wilaya, commune, phone, whatsapp, created_at)",
-    )
+    .select("*, categories(id, name, name_fr, name_ar, slug, icon)")
     .eq("id", id)
     .maybeSingle();
 
   if (error !== null) {
     throw new Error(error.message);
   }
-  return data ?? null;
+  if (data === null) {
+    return null;
+  }
+  const sellerMap = await fetchPublicSellerProfiles([data.user_id]);
+  return {
+    ...data,
+    profiles: sellerMap.get(data.user_id) ?? null,
+  };
 }
 
 export async function uploadMarketplaceFile(userId: string, file: File, folder: string): Promise<string> {
