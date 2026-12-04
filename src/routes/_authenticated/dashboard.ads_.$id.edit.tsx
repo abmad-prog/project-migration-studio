@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AdForm, type AdFormValues } from "@/components/AdForm";
+import { AdForm } from "@/components/AdForm";
+import type { AdFormValues } from "@/components/AdForm";
 import { DashboardShell } from "@/components/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -62,7 +63,9 @@ function EditAdPage(): React.JSX.Element {
         {isLoading ? (
           <div className="h-96 rounded-3xl bg-muted animate-pulse" />
         ) : ad === null || ad === undefined ? (
-          <div className="bg-card border border-border rounded-3xl p-8 text-center">Listing not found.</div>
+          <div className="bg-card border border-border rounded-3xl p-8 text-center">
+            Listing not found.
+          </div>
         ) : (
           <AdForm initial={ad} submitLabel="Save Changes" onSubmit={handleUpdate} />
         )}

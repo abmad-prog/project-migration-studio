@@ -34,7 +34,7 @@ describe("Algerian localization rules", () => {
   });
 
   it("formats prices in DZD (DA / د.ج)", () => {
-    expect(formatDzd(125000, "en")).toContain("DA");
-    expect(formatDzd(125000, "ar")).toContain("د.ج");
+    expect(formatDzd(125_000, "en")).toContain("DA");
+    expect(formatDzd(125_000, "ar")).toContain("د.ج");
   });
 });

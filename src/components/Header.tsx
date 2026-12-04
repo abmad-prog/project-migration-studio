@@ -13,11 +13,14 @@ import {
   Shield,
   X,
 } from "lucide-react";
+import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useAuth } from "@/lib/auth";
-import { useI18n, type Language } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
+import type { Language } from "@/lib/i18n";
+import { CountBadge } from "./CountBadge";
 import { Logo } from "./Logo";
 
-const LANGUAGES: readonly { code: Language; label: string }[] = [
+const LANGUAGES: ReadonlyArray<{ code: Language; label: string }> = [
   { code: "en", label: "EN" },
   { code: "fr", label: "FR" },
   { code: "ar", label: "عر" },
@@ -29,19 +32,20 @@ export function Header(): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
   const { userId, profile, isAdmin, unreadNotifications, signOut } = useAuth();
   const { lang, setLang, t } = useI18n();
+  const unreadMessages = useUnreadMessages();
   const navigate = useNavigate();
 
-  function submitSearch(e: React.FormEvent): void {
+  function submitSearch(e: React.SyntheticEvent<HTMLFormElement>): void {
     e.preventDefault();
     setMobileOpen(false);
-    void navigate({ to: "/search", search: query.trim() !== "" ? { q: query.trim() } : {} });
+    void navigate({ to: "/search", search: query.trim() === "" ? {} : { q: query.trim() } });
   }
 
   function handleSell(): void {
-    if (userId !== null) {
-      void navigate({ to: "/dashboard/create" });
-    } else {
+    if (userId === null) {
       void navigate({ to: "/login" });
+    } else {
+      void navigate({ to: "/dashboard/create" });
     }
   }
 
@@ -56,11 +60,16 @@ export function Header(): React.JSX.Element {
 
         <form onSubmit={submitSearch} className="hidden md:block flex-1 max-w-md">
           <div className="relative">
-            <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              size={18}
+              className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
             <input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+              }}
               placeholder={t("searchPlaceholder")}
               className="w-full h-11 ps-10 pe-4 rounded-full bg-muted border border-border focus:bg-card focus:border-brand-pink outline-none text-sm transition-colors"
             />
@@ -74,7 +83,9 @@ export function Header(): React.JSX.Element {
               <button
                 key={item.code}
                 type="button"
-                onClick={() => setLang(item.code)}
+                onClick={() => {
+                  setLang(item.code);
+                }}
                 className={
                   lang === item.code
                     ? "px-2 py-1 rounded-full bg-brand-gradient text-primary-foreground"
@@ -86,82 +97,7 @@ export function Header(): React.JSX.Element {
             ))}
           </div>
 
-          {userId !== null ? (
-            <>
-              <Link to="/favorites" aria-label={t("favorites")} className="p-2.5 rounded-full hover:bg-muted text-foreground/75">
-                <Heart size={20} />
-              </Link>
-              <Link to="/messages" aria-label={t("messages")} className="p-2.5 rounded-full hover:bg-muted text-foreground/75">
-                <MessageCircle size={20} />
-              </Link>
-              <Link to="/notifications" aria-label={t("notifications")} className="relative p-2.5 rounded-full hover:bg-muted text-foreground/75">
-                <Bell size={20} />
-                {unreadNotifications > 0 && (
-                  <span className="absolute top-1 end-1 min-w-4 h-4 px-1 rounded-full bg-status-error text-primary-foreground text-[10px] font-bold flex items-center justify-center">
-                    {unreadNotifications > 9 ? "9+" : unreadNotifications}
-                  </span>
-                )}
-              </Link>
-              <button
-                type="button"
-                onClick={handleSell}
-                className="inline-flex items-center gap-1.5 bg-brand-gradient text-primary-foreground px-4 py-2.5 rounded-xl font-semibold text-sm hover:opacity-95 transition-opacity"
-              >
-                <Plus size={17} /> {t("sellNow")}
-              </button>
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setMenuOpen((o) => !o)}
-                  aria-label="Account menu"
-                  className="w-10 h-10 rounded-full bg-brand-gradient text-primary-foreground text-xs font-bold flex items-center justify-center overflow-hidden"
-                >
-                  {profile?.avatar !== null && profile?.avatar !== undefined ? (
-                    <img src={profile.avatar} alt={profile.name} className="w-full h-full object-cover" />
-                  ) : (
-                    initials
-                  )}
-                </button>
-                {menuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                    <div className="absolute end-0 mt-2 w-56 bg-card rounded-2xl shadow-card-hover border border-border py-2 z-20">
-                      <div className="px-4 py-2 border-b border-border">
-                        <p className="text-sm font-semibold truncate">{profile?.name ?? "Member"}</p>
-                        <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
-                      </div>
-                      <Link
-                        to="/dashboard"
-                        onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-muted"
-                      >
-                        <LayoutDashboard size={16} /> {t("dashboard")}
-                      </Link>
-                      {isAdmin && (
-                        <Link
-                          to="/admin"
-                          onClick={() => setMenuOpen(false)}
-                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-muted"
-                        >
-                          <Shield size={16} /> {t("adminPanel")}
-                        </Link>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          void signOut();
-                        }}
-                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-status-error hover:bg-muted"
-                      >
-                        <LogOut size={16} /> {t("logout")}
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-            </>
-          ) : (
+          {userId === null ? (
             <>
               <Link
                 to="/login"
@@ -183,10 +119,125 @@ export function Header(): React.JSX.Element {
                 <Plus size={17} /> {t("sellNow")}
               </button>
             </>
+          ) : (
+            <>
+              <Link
+                to="/favorites"
+                aria-label={t("favorites")}
+                className="p-2.5 rounded-full hover:bg-muted text-foreground/75"
+              >
+                <Heart size={20} />
+              </Link>
+              <Link
+                to="/messages"
+                aria-label={
+                  unreadMessages > 0
+                    ? `${t("messages")}: ${unreadMessages} ${t("unreadMessages")}`
+                    : t("messages")
+                }
+                className="relative p-2.5 rounded-full hover:bg-muted text-foreground/75"
+              >
+                <MessageCircle size={20} />
+                <CountBadge count={unreadMessages} />
+              </Link>
+              <Link
+                to="/notifications"
+                aria-label={t("notifications")}
+                className="relative p-2.5 rounded-full hover:bg-muted text-foreground/75"
+              >
+                <Bell size={20} />
+                <CountBadge count={unreadNotifications} />
+              </Link>
+              <button
+                type="button"
+                onClick={handleSell}
+                className="inline-flex items-center gap-1.5 bg-brand-gradient text-primary-foreground px-4 py-2.5 rounded-xl font-semibold text-sm hover:opacity-95 transition-opacity"
+              >
+                <Plus size={17} /> {t("sellNow")}
+              </button>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen((o) => !o);
+                  }}
+                  aria-label="Account menu"
+                  className="w-10 h-10 rounded-full bg-brand-gradient text-primary-foreground text-xs font-bold flex items-center justify-center overflow-hidden"
+                >
+                  {profile?.avatar !== null && profile?.avatar !== undefined ? (
+                    <img
+                      src={profile.avatar}
+                      alt={profile.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    initials
+                  )}
+                </button>
+                {menuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-10"
+                      onClick={() => {
+                        setMenuOpen(false);
+                      }}
+                    />
+                    <div className="absolute end-0 mt-2 w-56 bg-card rounded-2xl shadow-card-hover border border-border py-2 z-20">
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-sm font-semibold truncate">
+                          {profile?.name ?? "Member"}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">{profile?.email}</p>
+                      </div>
+                      <Link
+                        to="/dashboard"
+                        onClick={() => {
+                          setMenuOpen(false);
+                        }}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-muted"
+                      >
+                        <LayoutDashboard size={16} /> {t("dashboard")}
+                      </Link>
+                      {isAdmin && (
+                        <Link
+                          to="/admin"
+                          onClick={() => {
+                            setMenuOpen(false);
+                          }}
+                          className="flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-muted"
+                        >
+                          <Shield size={16} /> {t("adminPanel")}
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          void signOut();
+                        }}
+                        className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-status-error hover:bg-muted"
+                      >
+                        <LogOut size={16} /> {t("logout")}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
           )}
         </div>
 
         <div className="flex md:hidden items-center gap-2">
+          {userId !== null && (
+            <Link
+              to="/messages"
+              aria-label={t("messages")}
+              className="relative p-2 rounded-lg hover:bg-muted"
+            >
+              <MessageCircle size={20} />
+              <CountBadge count={unreadMessages} />
+            </Link>
+          )}
           <button
             type="button"
             onClick={handleSell}
@@ -196,7 +247,9 @@ export function Header(): React.JSX.Element {
           </button>
           <button
             type="button"
-            onClick={() => setMobileOpen((o) => !o)}
+            onClick={() => {
+              setMobileOpen((o) => !o);
+            }}
             aria-label="Toggle menu"
             className="p-2 rounded-lg hover:bg-muted"
           >
@@ -209,11 +262,16 @@ export function Header(): React.JSX.Element {
         <div className="md:hidden bg-card border-b border-border px-4 py-4 space-y-3 shadow-card-hover">
           <form onSubmit={submitSearch}>
             <div className="relative">
-              <Search size={17} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search
+                size={17}
+                className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                }}
                 placeholder={t("searchPlaceholder")}
                 className="w-full h-11 ps-10 pe-4 rounded-full bg-muted border border-border outline-none text-sm"
               />
@@ -225,7 +283,9 @@ export function Header(): React.JSX.Element {
               <button
                 key={item.code}
                 type="button"
-                onClick={() => setLang(item.code)}
+                onClick={() => {
+                  setLang(item.code);
+                }}
                 className={
                   lang === item.code
                     ? "px-3 py-1 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold"
@@ -237,27 +297,86 @@ export function Header(): React.JSX.Element {
             ))}
           </div>
 
-          {userId !== null ? (
-            <div className="flex flex-col gap-1">
-              <Link to="/dashboard" onClick={() => setMobileOpen(false)} className="py-2 text-sm font-medium">{t("dashboard")}</Link>
-              <Link to="/messages" onClick={() => setMobileOpen(false)} className="py-2 text-sm font-medium">{t("messages")}</Link>
-              <Link to="/favorites" onClick={() => setMobileOpen(false)} className="py-2 text-sm font-medium">{t("favorites")}</Link>
-              <Link to="/notifications" onClick={() => setMobileOpen(false)} className="py-2 text-sm font-medium">{t("notifications")}</Link>
-              {isAdmin && (
-                <Link to="/admin" onClick={() => setMobileOpen(false)} className="py-2 text-sm font-medium">{t("adminPanel")}</Link>
-              )}
-              <button type="button" onClick={() => { setMobileOpen(false); void signOut(); }} className="py-2 text-sm font-medium text-status-error text-start">
-                {t("logout")}
-              </button>
-            </div>
-          ) : (
+          {userId === null ? (
             <div className="flex gap-2">
-              <Link to="/login" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2.5 rounded-xl border-2 border-brand-pink text-brand-pink text-sm font-semibold">
+              <Link
+                to="/login"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="flex-1 text-center py-2.5 rounded-xl border-2 border-brand-pink text-brand-pink text-sm font-semibold"
+              >
                 {t("login")}
               </Link>
-              <Link to="/signup" onClick={() => setMobileOpen(false)} className="flex-1 text-center py-2.5 rounded-xl bg-brand-gradient text-primary-foreground text-sm font-semibold">
+              <Link
+                to="/signup"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="flex-1 text-center py-2.5 rounded-xl bg-brand-gradient text-primary-foreground text-sm font-semibold"
+              >
                 {t("signup")}
               </Link>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1">
+              <Link
+                to="/dashboard"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="py-2 text-sm font-medium"
+              >
+                {t("dashboard")}
+              </Link>
+              <Link
+                to="/messages"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="py-2 text-sm font-medium"
+              >
+                {t("messages")}
+              </Link>
+              <Link
+                to="/favorites"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="py-2 text-sm font-medium"
+              >
+                {t("favorites")}
+              </Link>
+              <Link
+                to="/notifications"
+                onClick={() => {
+                  setMobileOpen(false);
+                }}
+                className="py-2 text-sm font-medium"
+              >
+                {t("notifications")}
+              </Link>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => {
+                    setMobileOpen(false);
+                  }}
+                  className="py-2 text-sm font-medium"
+                >
+                  {t("adminPanel")}
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  void signOut();
+                }}
+                className="py-2 text-sm font-medium text-status-error text-start"
+              >
+                {t("logout")}
+              </button>
             </div>
           )}
         </div>

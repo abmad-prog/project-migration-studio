@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { AdCard } from "@/components/AdCard";
+import { ImageLightbox } from "@/components/ImageLightbox";
 import { PublicShell } from "@/components/PublicShell";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -28,17 +29,23 @@ import { useI18n } from "@/lib/i18n";
 import {
   fetchAdById,
   fetchAds,
+  fetchDeliveryCompanies,
   fetchFavoriteAdIds,
   getLocalizedCategoryName,
+  getLocalizedDeliveryName,
   toggleFavoriteAd,
-  type ReportReason,
 } from "@/lib/marketplace";
+import type { ReportReason } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/ads/$id")({
   head: () => ({
     meta: [
       { title: "Listing Details — MEGA Marketplace Algeria" },
-      { name: "description", content: "View listing photos, price in DZD, wilaya location, delivery & payment options, and contact the seller directly." },
+      {
+        name: "description",
+        content:
+          "View listing photos, price in DZD, wilaya location, delivery & payment options, and contact the seller directly.",
+      },
       { property: "og:title", content: "Listing Details — MEGA Marketplace" },
       { property: "og:description", content: "Buy safely on MEGA Marketplace Algeria." },
       { property: "og:type", content: "website" },
@@ -54,6 +61,7 @@ function AdDetailPage(): React.JSX.Element {
   const { lang, t } = useI18n();
   const { userId } = useAuth();
   const [activeImg, setActiveImg] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState<ReportReason>("SPAM");
   const [reportDesc, setReportDesc] = useState("");
@@ -66,14 +74,19 @@ function AdDetailPage(): React.JSX.Element {
 
   const { data: favoriteIds = [], refetch: refetchFavs } = useQuery({
     queryKey: ["favorite-ids", userId],
-    queryFn: () => (userId !== null ? fetchFavoriteAdIds(userId) : Promise.resolve([])),
+    queryFn: () => (userId === null ? Promise.resolve([]) : fetchFavoriteAdIds(userId)),
     enabled: userId !== null,
+  });
+
+  const { data: deliveryCompanies = [] } = useQuery({
+    queryKey: ["delivery-companies"],
+    queryFn: () => fetchDeliveryCompanies(false),
   });
 
   const { data: similarAds = [] } = useQuery({
     queryKey: ["ads", "similar", ad?.categories?.slug],
     queryFn: () =>
-      fetchAds(ad?.categories?.slug !== undefined ? { category: ad.categories.slug } : {}),
+      fetchAds(ad?.categories?.slug === undefined ? {} : { category: ad.categories.slug }),
     enabled: ad?.categories?.slug !== undefined,
   });
 
@@ -126,7 +139,7 @@ function AdDetailPage(): React.JSX.Element {
     void navigate({ to: "/messages", search: { conversationId: convId } });
   }
 
-  async function handleReport(e: React.FormEvent): Promise<void> {
+  async function handleReport(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (userId === null) {
       toast.info("Please log in to report a listing");
@@ -137,7 +150,7 @@ function AdDetailPage(): React.JSX.Element {
       ad_id: id,
       reported_by_id: userId,
       reason: reportReason,
-      description: reportDesc.trim() !== "" ? reportDesc.trim() : null,
+      description: reportDesc.trim() === "" ? null : reportDesc.trim(),
     });
     if (error !== null) {
       toast.error(error.message);
@@ -163,7 +176,11 @@ function AdDetailPage(): React.JSX.Element {
       <PublicShell>
         <div className="max-w-3xl mx-auto px-4 py-20 text-center">
           <h1 className="text-2xl font-bold">Listing not found</h1>
-          <Link to="/search" search={{}} className="mt-4 inline-block text-brand-pink font-semibold hover:underline">
+          <Link
+            to="/search"
+            search={{}}
+            className="mt-4 inline-block text-brand-pink font-semibold hover:underline"
+          >
             Browse all listings
           </Link>
         </div>
@@ -171,9 +188,9 @@ function AdDetailPage(): React.JSX.Element {
     );
   }
 
-  const phoneNumber = ad.phone ?? ad.profiles?.phone ?? null;
-  const whatsappRaw = ad.whatsapp ?? ad.profiles?.whatsapp ?? phoneNumber;
-  const whatsappFormatted = whatsappRaw !== null ? formatWhatsAppNumber(whatsappRaw) : null;
+  const phoneNumber = ad.phone;
+  const whatsappRaw = ad.whatsapp ?? phoneNumber;
+  const whatsappFormatted = whatsappRaw === null ? null : formatWhatsAppNumber(whatsappRaw);
   const currentPhoto = ad.images[activeImg] ?? ad.images[0];
 
   return (
@@ -183,10 +200,19 @@ function AdDetailPage(): React.JSX.Element {
           <div className="lg:col-span-2 space-y-6">
             <div className="bg-card rounded-3xl border border-border overflow-hidden shadow-card">
               <div className="aspect-[16/10] bg-muted flex items-center justify-center overflow-hidden">
-                {currentPhoto !== undefined ? (
-                  <img src={currentPhoto} alt={ad.title} className="w-full h-full object-cover" />
-                ) : (
+                {currentPhoto === undefined ? (
                   <span className="text-muted-foreground text-sm">No photos uploaded</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLightboxOpen(true);
+                    }}
+                    aria-label={t("openGallery")}
+                    className="w-full h-full cursor-zoom-in"
+                  >
+                    <img src={currentPhoto} alt={ad.title} className="w-full h-full object-cover" />
+                  </button>
                 )}
               </div>
               {ad.images.length > 1 && (
@@ -195,7 +221,9 @@ function AdDetailPage(): React.JSX.Element {
                     <button
                       key={img}
                       type="button"
-                      onClick={() => setActiveImg(idx)}
+                      onClick={() => {
+                        setActiveImg(idx);
+                      }}
                       className={
                         idx === activeImg
                           ? "w-20 h-14 rounded-xl overflow-hidden border-2 border-brand-pink shrink-0"
@@ -222,19 +250,25 @@ function AdDetailPage(): React.JSX.Element {
                         {getLocalizedCategoryName(ad.categories, lang)}
                       </Link>
                     )}
-                    <span className="px-2.5 py-1 rounded-full bg-muted font-medium">{ad.condition}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-muted font-medium">
+                      {ad.condition}
+                    </span>
                     <span className="inline-flex items-center gap-1">
                       <Eye size={13} /> {ad.views} {t("views")}
                     </span>
                   </div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">{ad.title}</h1>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+                    {ad.title}
+                  </h1>
                 </div>
                 <div className="text-end">
                   <p className="text-2xl sm:text-3xl font-extrabold text-brand-gradient">
                     {formatDzd(ad.price, lang)}
                   </p>
                   {ad.negotiable && (
-                    <span className="text-xs font-semibold text-status-success">{t("negotiable")}</span>
+                    <span className="text-xs font-semibold text-status-success">
+                      {t("negotiable")}
+                    </span>
                   )}
                 </div>
               </div>
@@ -243,13 +277,15 @@ function AdDetailPage(): React.JSX.Element {
                 <MapPin size={16} className="text-brand-pink shrink-0" />
                 <span>
                   {ad.wilaya}
-                  {ad.commune !== "" ? ` — ${ad.commune}` : ""}
+                  {ad.commune === "" ? "" : ` — ${ad.commune}`}
                 </span>
               </div>
 
               <div className="pt-4 border-t border-border">
                 <h2 className="text-base font-bold mb-2">{t("description")}</h2>
-                <p className="text-sm text-foreground/85 whitespace-pre-wrap leading-relaxed">{ad.description}</p>
+                <p className="text-sm text-foreground/85 whitespace-pre-wrap leading-relaxed">
+                  {ad.description}
+                </p>
               </div>
 
               {ad.delivery_options.length > 0 && (
@@ -259,10 +295,17 @@ function AdDetailPage(): React.JSX.Element {
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {ad.delivery_options.map((optId) => {
+                      const company = deliveryCompanies.find((c) => c.slug === optId);
                       const found = DELIVERY_OPTIONS.find((d) => d.id === optId);
+                      const fallback = found === undefined ? optId : found[lang];
                       return (
-                        <span key={optId} className="px-3 py-1.5 rounded-full bg-muted text-xs font-medium">
-                          {found !== undefined ? found[lang] : optId}
+                        <span
+                          key={optId}
+                          className="px-3 py-1.5 rounded-full bg-muted text-xs font-medium"
+                        >
+                          {company === undefined
+                            ? fallback
+                            : getLocalizedDeliveryName(company, lang)}
                         </span>
                       );
                     })}
@@ -279,8 +322,11 @@ function AdDetailPage(): React.JSX.Element {
                     {ad.payment_options.map((optId) => {
                       const found = PAYMENT_OPTIONS.find((p) => p.id === optId);
                       return (
-                        <span key={optId} className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold">
-                          {found !== undefined ? found[lang] : optId}
+                        <span
+                          key={optId}
+                          className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-xs font-semibold"
+                        >
+                          {found === undefined ? optId : found[lang]}
                         </span>
                       );
                     })}
@@ -292,11 +338,17 @@ function AdDetailPage(): React.JSX.Element {
 
           <aside className="space-y-4">
             <div className="bg-card rounded-3xl border border-border p-6 shadow-card space-y-4">
-              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t("sellerInfo")}</h2>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                {t("sellerInfo")}
+              </h2>
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-full bg-brand-gradient text-primary-foreground font-bold flex items-center justify-center overflow-hidden shrink-0">
                   {ad.profiles?.avatar !== null && ad.profiles?.avatar !== undefined ? (
-                    <img src={ad.profiles.avatar} alt={ad.profiles.name} className="w-full h-full object-cover" />
+                    <img
+                      src={ad.profiles.avatar}
+                      alt={ad.profiles.name ?? ""}
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     (ad.profiles?.name ?? "S").slice(0, 2).toUpperCase()
                   )}
@@ -304,9 +356,11 @@ function AdDetailPage(): React.JSX.Element {
                 <div className="min-w-0">
                   <p className="font-bold text-foreground inline-flex items-center gap-1 truncate">
                     {ad.profiles?.name ?? "Seller"}
-                    {ad.profiles?.is_verified === true && <BadgeCheck size={16} className="text-status-info shrink-0" />}
+                    {ad.profiles?.is_verified === true && (
+                      <BadgeCheck size={16} className="text-status-info shrink-0" />
+                    )}
                   </p>
-                  {ad.profiles?.created_at !== undefined && (
+                  {ad.profiles !== null && ad.profiles.created_at !== null && (
                     <p className="text-xs text-muted-foreground">
                       {t("memberSince")} {format(new Date(ad.profiles.created_at), "MMM yyyy")}
                     </p>
@@ -349,13 +403,18 @@ function AdDetailPage(): React.JSX.Element {
                   onClick={() => void handleToggleFavorite()}
                   className="w-full h-10 rounded-xl border border-border bg-muted hover:bg-accent text-sm font-medium inline-flex items-center justify-center gap-2"
                 >
-                  <Heart size={16} className={isFavorited ? "fill-brand-pink text-brand-pink" : ""} />
+                  <Heart
+                    size={16}
+                    className={isFavorited ? "fill-brand-pink text-brand-pink" : ""}
+                  />
                   {isFavorited ? "Saved in Favorites" : t("favorites")}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setReportOpen((o) => !o)}
+                  onClick={() => {
+                    setReportOpen((o) => !o);
+                  }}
                   className="w-full py-2 text-xs text-muted-foreground hover:text-status-error inline-flex items-center justify-center gap-1.5"
                 >
                   <Flag size={13} /> {t("reportAd")}
@@ -363,7 +422,10 @@ function AdDetailPage(): React.JSX.Element {
               </div>
 
               {reportOpen && (
-                <form onSubmit={(e) => void handleReport(e)} className="pt-3 border-t border-border space-y-3">
+                <form
+                  onSubmit={(e) => void handleReport(e)}
+                  className="pt-3 border-t border-border space-y-3"
+                >
                   <select
                     value={reportReason}
                     onChange={(e) => {
@@ -391,7 +453,9 @@ function AdDetailPage(): React.JSX.Element {
                   <textarea
                     rows={3}
                     value={reportDesc}
-                    onChange={(e) => setReportDesc(e.target.value)}
+                    onChange={(e) => {
+                      setReportDesc(e.target.value);
+                    }}
                     placeholder="Describe the issue..."
                     className="w-full p-3 rounded-xl bg-muted border border-border text-sm outline-none"
                   />
@@ -407,7 +471,7 @@ function AdDetailPage(): React.JSX.Element {
           </aside>
         </div>
 
-        {similarAds.filter((item) => item.id !== ad.id).length > 0 && (
+        {similarAds.some((item) => item.id !== ad.id) && (
           <section className="mt-12">
             <h2 className="text-xl font-extrabold mb-5">{t("similarListings")}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -415,12 +479,24 @@ function AdDetailPage(): React.JSX.Element {
                 .filter((item) => item.id !== ad.id)
                 .slice(0, 4)
                 .map((item) => (
-                  <AdCard key={item.id} ad={item} initialFavorited={favoriteIds.includes(item.id)} />
+                  <AdCard
+                    key={item.id}
+                    ad={item}
+                    initialFavorited={favoriteIds.includes(item.id)}
+                  />
                 ))}
             </div>
           </section>
         )}
       </div>
+      <ImageLightbox
+        images={ad.images}
+        index={ad.images[activeImg] === undefined ? 0 : activeImg}
+        title={ad.title}
+        open={lightboxOpen}
+        onOpenChange={setLightboxOpen}
+        onIndexChange={setActiveImg}
+      />
     </PublicShell>
   );
 }

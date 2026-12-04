@@ -1,3 +1,4 @@
+import type { AdWithRelations, AdSearchFilters, SavedSearchRow } from "@/lib/marketplace";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -8,13 +9,15 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import type { AdWithRelations } from "@/lib/marketplace";
 
 export const Route = createFileRoute("/_authenticated/favorites")({
   head: () => ({
     meta: [
       { title: "Favorites & Saved Searches — MEGA Marketplace" },
-      { name: "description", content: "Access your saved listings and saved search filters on MEGA Marketplace." },
+      {
+        name: "description",
+        content: "Access your saved listings and saved search filters on MEGA Marketplace.",
+      },
       { property: "og:title", content: "Favorites & Saved Searches — MEGA Marketplace" },
       { property: "og:description", content: "Your saved ads and searches." },
       { property: "og:type", content: "website" },
@@ -24,6 +27,32 @@ export const Route = createFileRoute("/_authenticated/favorites")({
   component: FavoritesPage,
 });
 
+function toSearchParams(item: SavedSearchRow): AdSearchFilters {
+  const params: AdSearchFilters = {};
+  if (item.query !== null && item.query !== "") {
+    params.q = item.query;
+  }
+  if (item.category_slug !== null && item.category_slug !== "") {
+    params.category = item.category_slug;
+  }
+  if (item.wilaya !== null && item.wilaya !== "") {
+    params.wilaya = item.wilaya;
+  }
+  if (item.commune !== null && item.commune !== "") {
+    params.commune = item.commune;
+  }
+  if (item.condition !== null && item.condition !== "") {
+    params.condition = item.condition;
+  }
+  if (item.min_price !== null) {
+    params.minPrice = item.min_price;
+  }
+  if (item.max_price !== null) {
+    params.maxPrice = item.max_price;
+  }
+  return params;
+}
+
 function FavoritesPage(): React.JSX.Element {
   const { userId } = useAuth();
   const { t } = useI18n();
@@ -32,7 +61,7 @@ function FavoritesPage(): React.JSX.Element {
 
   const { data: favAds = [] } = useQuery({
     queryKey: ["favorites-full", userId],
-    queryFn: async (): Promise<AdWithRelations[]> => {
+    queryFn: async (): Promise<Array<AdWithRelations>> => {
       if (userId === null) {
         return [];
       }
@@ -46,7 +75,7 @@ function FavoritesPage(): React.JSX.Element {
       if (error !== null) {
         throw new Error(error.message);
       }
-      const results: AdWithRelations[] = [];
+      const results: Array<AdWithRelations> = [];
       for (const row of data ?? []) {
         if (row.ads !== null) {
           results.push(row.ads);
@@ -94,7 +123,9 @@ function FavoritesPage(): React.JSX.Element {
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setTab("listings")}
+            onClick={() => {
+              setTab("listings");
+            }}
             className={
               tab === "listings"
                 ? "px-4 py-2 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5"
@@ -105,7 +136,9 @@ function FavoritesPage(): React.JSX.Element {
           </button>
           <button
             type="button"
-            onClick={() => setTab("searches")}
+            onClick={() => {
+              setTab("searches");
+            }}
             className={
               tab === "searches"
                 ? "px-4 py-2 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5"
@@ -120,7 +153,11 @@ function FavoritesPage(): React.JSX.Element {
           favAds.length === 0 ? (
             <div className="bg-card border border-border rounded-3xl p-10 text-center">
               <p className="font-bold">No favorite listings yet</p>
-              <Link to="/search" search={{}} className="mt-3 inline-block text-sm font-semibold text-brand-pink hover:underline">
+              <Link
+                to="/search"
+                search={{}}
+                className="mt-3 inline-block text-sm font-semibold text-brand-pink hover:underline"
+              >
                 Browse listings
               </Link>
             </div>
@@ -142,31 +179,29 @@ function FavoritesPage(): React.JSX.Element {
           <div className="bg-card border border-border rounded-3xl p-10 text-center">
             <p className="font-bold">No saved searches yet</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Use &ldquo;Save this search&rdquo; on the search page to bookmark your favorite Wilaya & category filters.
+              Use &ldquo;Save this search&rdquo; on the search page to bookmark your favorite Wilaya
+              & category filters.
             </p>
           </div>
         ) : (
           <div className="space-y-3">
             {savedSearches.map((item) => (
-              <div key={item.id} className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-4">
+              <div
+                key={item.id}
+                className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-4"
+              >
                 <div>
                   <p className="font-bold text-sm">{item.name}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {[item.wilaya, item.commune, item.category_slug, item.condition].filter((v) => v !== null && v !== "").join(" · ") || "All filters"}
+                    {[item.wilaya, item.commune, item.category_slug, item.condition]
+                      .filter((v) => v !== null && v !== "")
+                      .join(" · ") || "All filters"}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Link
                     to="/search"
-                    search={{
-                      ...(item.query !== null && item.query !== "" ? { q: item.query } : {}),
-                      ...(item.category_slug !== null && item.category_slug !== "" ? { category: item.category_slug } : {}),
-                      ...(item.wilaya !== null && item.wilaya !== "" ? { wilaya: item.wilaya } : {}),
-                      ...(item.commune !== null && item.commune !== "" ? { commune: item.commune } : {}),
-                      ...(item.condition !== null && item.condition !== "" ? { condition: item.condition } : {}),
-                      ...(item.min_price !== null ? { minPrice: item.min_price } : {}),
-                      ...(item.max_price !== null ? { maxPrice: item.max_price } : {}),
-                    }}
+                    search={toSearchParams(item)}
                     className="px-3.5 py-2 rounded-xl bg-brand-gradient text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5"
                   >
                     <Search size={13} /> Open

@@ -44,7 +44,7 @@ function AdminListingsPage(): React.JSX.Element {
       toast.error(error.message);
       return;
     }
-    toast.success(!current ? "Listing featured" : "Removed from featured");
+    toast.success(current ? "Removed from featured" : "Listing featured");
     await queryClient.invalidateQueries({ queryKey: ["admin-ads"] });
   }
 
@@ -84,7 +84,9 @@ function AdminListingsPage(): React.JSX.Element {
                   <td className="p-4">{formatDzd(ad.price)}</td>
                   <td className="p-4">{ad.wilaya}</td>
                   <td className="p-4">
-                    <span className="px-2.5 py-1 rounded-full bg-muted text-xs font-semibold">{ad.status}</span>
+                    <span className="px-2.5 py-1 rounded-full bg-muted text-xs font-semibold">
+                      {ad.status}
+                    </span>
                   </td>
                   <td className="p-4 text-end space-x-2">
                     <button
@@ -92,7 +94,10 @@ function AdminListingsPage(): React.JSX.Element {
                       onClick={() => void toggleFeatured(ad.id, ad.is_featured)}
                       className="px-3 py-1.5 rounded-lg border border-border text-xs font-semibold inline-flex items-center gap-1 hover:bg-muted"
                     >
-                      <Star size={13} className={ad.is_featured ? "fill-status-warning text-status-warning" : ""} />
+                      <Star
+                        size={13}
+                        className={ad.is_featured ? "fill-status-warning text-status-warning" : ""}
+                      />
                       {ad.is_featured ? "Unfeature" : "Feature"}
                     </button>
                     <button

@@ -14,7 +14,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/ads")({
   head: () => ({
     meta: [
       { title: "My Listings — MEGA Marketplace" },
-      { name: "description", content: "Edit, mark as sold, or remove your MEGA Marketplace listings." },
+      {
+        name: "description",
+        content: "Edit, mark as sold, or remove your MEGA Marketplace listings.",
+      },
       { property: "og:title", content: "My Listings — MEGA Marketplace" },
       { property: "og:description", content: "Manage your listings on MEGA Marketplace." },
       { property: "og:type", content: "website" },
@@ -89,7 +92,9 @@ function MyAdsPage(): React.JSX.Element {
             <button
               key={status}
               type="button"
-              onClick={() => setTab(status)}
+              onClick={() => {
+                setTab(status);
+              }}
               className={
                 tab === status
                   ? "px-4 py-2 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold"
@@ -114,23 +119,36 @@ function MyAdsPage(): React.JSX.Element {
         ) : (
           <div className="space-y-3">
             {filtered.map((ad) => (
-              <div key={ad.id} className="bg-card border border-border rounded-2xl p-4 shadow-card flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div
+                key={ad.id}
+                className="bg-card border border-border rounded-2xl p-4 shadow-card flex flex-col sm:flex-row items-start sm:items-center gap-4"
+              >
                 <div className="w-full sm:w-28 h-20 rounded-xl bg-muted overflow-hidden shrink-0">
-                  {ad.images[0] !== undefined ? (
-                    <img src={ad.images[0]} alt={ad.title} className="w-full h-full object-cover" />
+                  {ad.images[0] === undefined ? (
+                    <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">
+                      No photo
+                    </div>
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">No photo</div>
+                    <img src={ad.images[0]} alt={ad.title} className="w-full h-full object-cover" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <Link to="/ads/$id" params={{ id: ad.id }} className="font-bold text-base hover:text-brand-pink line-clamp-1">
+                  <Link
+                    to="/ads/$id"
+                    params={{ id: ad.id }}
+                    className="font-bold text-base hover:text-brand-pink line-clamp-1"
+                  >
                     {ad.title}
                   </Link>
-                  <p className="text-sm font-bold text-brand-gradient mt-0.5">{formatDzd(ad.price, lang)}</p>
+                  <p className="text-sm font-bold text-brand-gradient mt-0.5">
+                    {formatDzd(ad.price, lang)}
+                  </p>
                   <p className="text-xs text-muted-foreground mt-1 inline-flex items-center gap-2">
                     <span>{ad.wilaya}</span>
                     <span>·</span>
-                    <span className="inline-flex items-center gap-1"><Eye size={12} /> {ad.views}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Eye size={12} /> {ad.views}
+                    </span>
                     <span>·</span>
                     <span className="font-semibold">{ad.status}</span>
                   </p>

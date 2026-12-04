@@ -6,7 +6,9 @@ import { ArrowLeft, ImagePlus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
+import { UNREAD_MESSAGES_KEY } from "@/hooks/use-unread-messages";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { uploadMarketplaceFile } from "@/lib/marketplace";
 
 const msgSearchSchema = z.object({
@@ -31,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/messages")({
 function MessagesPage(): React.JSX.Element {
   const { conversationId } = Route.useSearch();
   const { userId } = useAuth();
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(conversationId ?? null);
   const [text, setText] = useState("");
@@ -51,7 +54,9 @@ function MessagesPage(): React.JSX.Element {
       }
       const { data, error } = await supabase
         .from("conversations")
-        .select("id, ad_id, updated_at, conversation_participants(user_id, profiles(id, name, avatar))")
+        .select(
+          "id, ad_id, updated_at, conversation_participants(user_id, profiles(id, name, avatar))",
+        )
         .order("updated_at", { ascending: false });
       if (error !== null) {
         throw new Error(error.message);
@@ -85,35 +90,58 @@ function MessagesPage(): React.JSX.Element {
   });
 
   useEffect(() => {
-    if (activeId === null) {
+    let cleanup: (() => void) | undefined;
+    if (activeId !== null) {
+      const channel = supabase
+        .channel(`conv-messages-${activeId}-${Math.random().toString(36).slice(2)}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${activeId}`,
+          },
+          () => {
+            void queryClient.invalidateQueries({ queryKey: ["messages", activeId] });
+          },
+        )
+        .subscribe();
+      cleanup = () => {
+        void supabase.removeChannel(channel);
+      };
+    }
+    return cleanup;
+  }, [activeId, queryClient]);
+
+  // Opening a conversation reads it, including messages that arrive while it is open.
+  useEffect(() => {
+    if (userId === null || activeId === null) {
       return;
     }
-    const channel = supabase
-      .channel(`conv-messages-${activeId}-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${activeId}`,
-        },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ["messages", activeId] });
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [activeId, queryClient]);
+    const hasUnread = messages.some((msg) => msg.recipient_id === userId && !msg.is_read);
+    if (!hasUnread) {
+      return;
+    }
+    async function markRead(me: string, conversation: string): Promise<void> {
+      const { error } = await supabase
+        .from("messages")
+        .update({ is_read: true })
+        .eq("conversation_id", conversation)
+        .eq("recipient_id", me)
+        .eq("is_read", false);
+      if (error === null) {
+        await queryClient.invalidateQueries({ queryKey: [UNREAD_MESSAGES_KEY] });
+      }
+    }
+    void markRead(userId, activeId);
+  }, [activeId, messages, queryClient, userId]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
-  async function sendMessage(e: React.FormEvent): Promise<void> {
+  async function sendMessage(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (userId === null || activeId === null || text.trim() === "") {
       return;
@@ -152,8 +180,8 @@ function MessagesPage(): React.JSX.Element {
         throw new Error(error.message);
       }
       void queryClient.invalidateQueries({ queryKey: ["messages", activeId] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send photo");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send photo");
     } finally {
       e.target.value = "";
     }
@@ -162,7 +190,10 @@ function MessagesPage(): React.JSX.Element {
   return (
     <div className="h-screen flex flex-col bg-surface-soft">
       <header className="h-14 bg-card border-b border-border px-4 flex items-center justify-between shrink-0">
-        <Link to="/dashboard" className="inline-flex items-center gap-2 text-sm font-semibold hover:text-brand-pink">
+        <Link
+          to="/dashboard"
+          className="inline-flex items-center gap-2 text-sm font-semibold hover:text-brand-pink"
+        >
           <ArrowLeft size={17} /> Back to Dashboard
         </Link>
         <span className="text-sm font-bold">Messages</span>
@@ -170,20 +201,29 @@ function MessagesPage(): React.JSX.Element {
       </header>
 
       <div className="flex-1 min-h-0 flex max-w-7xl w-full mx-auto bg-card border-x border-border">
-        <aside className="w-full sm:w-80 border-e border-border overflow-y-auto shrink-0">
+        <aside
+          className={
+            activeId === null
+              ? "w-full sm:w-80 border-e border-border overflow-y-auto shrink-0"
+              : "hidden sm:block sm:w-80 border-e border-border overflow-y-auto shrink-0"
+          }
+        >
           {conversations.length === 0 ? (
             <div className="p-6 text-center text-sm text-muted-foreground">
               No conversations yet. Start a chat from any listing page!
             </div>
           ) : (
             conversations.map((conv) => {
-              const peer = conv.conversation_participants.find((p) => p.user_id !== userId)?.profiles ?? null;
+              const peer =
+                conv.conversation_participants.find((p) => p.user_id !== userId)?.profiles ?? null;
               const selected = conv.id === activeId;
               return (
                 <button
                   key={conv.id}
                   type="button"
-                  onClick={() => setActiveId(conv.id)}
+                  onClick={() => {
+                    setActiveId(conv.id);
+                  }}
                   className={
                     selected
                       ? "w-full p-4 text-start bg-secondary border-b border-border flex items-center gap-3"
@@ -205,14 +245,30 @@ function MessagesPage(): React.JSX.Element {
           )}
         </aside>
 
-        <section className="hidden sm:flex flex-1 flex-col min-w-0">
+        <section
+          className={
+            activeId === null
+              ? "hidden sm:flex flex-1 flex-col min-w-0"
+              : "flex flex-1 flex-col min-w-0"
+          }
+        >
           {activeId === null ? (
             <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
               Select a conversation to start chatting in real time.
             </div>
           ) : (
             <>
-              <div className="h-14 px-5 border-b border-border flex items-center justify-between">
+              <div className="h-14 px-5 border-b border-border flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveId(null);
+                  }}
+                  aria-label={t("backToConversations")}
+                  className="sm:hidden p-2 -ms-2"
+                >
+                  <ArrowLeft size={18} className="rtl:rotate-180" />
+                </button>
                 <p className="font-bold text-sm">{otherParticipant?.name ?? "Chat"}</p>
               </div>
               <div className="flex-1 overflow-y-auto p-5 space-y-3 bg-surface-soft">
@@ -228,9 +284,15 @@ function MessagesPage(): React.JSX.Element {
                         }
                       >
                         {msg.media_url !== null && (
-                          <img src={msg.media_url} alt="Attachment" className="rounded-xl max-h-56 mb-1.5" />
+                          <img
+                            src={msg.media_url}
+                            alt="Attachment"
+                            className="rounded-xl max-h-56 mb-1.5"
+                          />
                         )}
-                        {msg.content !== null && <p className="whitespace-pre-wrap">{msg.content}</p>}
+                        {msg.content !== null && (
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        )}
                         <p className="text-[10px] opacity-70 mt-1 text-end">
                           {format(new Date(msg.created_at), "HH:mm")}
                         </p>
@@ -240,15 +302,25 @@ function MessagesPage(): React.JSX.Element {
                 })}
                 <div ref={bottomRef} />
               </div>
-              <form onSubmit={(e) => void sendMessage(e)} className="p-3 border-t border-border flex items-center gap-2">
+              <form
+                onSubmit={(e) => void sendMessage(e)}
+                className="p-3 border-t border-border flex items-center gap-2"
+              >
                 <label className="p-2.5 rounded-xl bg-muted hover:bg-accent cursor-pointer text-muted-foreground">
                   <ImagePlus size={18} />
-                  <input type="file" accept="image/*" onChange={(e) => void sendImage(e)} className="hidden" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => void sendImage(e)}
+                    className="hidden"
+                  />
                 </label>
                 <input
                   type="text"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                  }}
                   placeholder="Type a message..."
                   className="flex-1 h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />

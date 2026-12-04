@@ -6,17 +6,24 @@ export const Route = createFileRoute("/api/public/media")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const rawPath = url.searchParams.get("path");
-        if (rawPath === null || rawPath.trim() === "" || rawPath.includes("..") || rawPath.startsWith("/")) {
+        if (
+          rawPath === null ||
+          rawPath.trim() === "" ||
+          rawPath.includes("..") ||
+          rawPath.startsWith("/")
+        ) {
           return new Response("Invalid path", { status: 400 });
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.storage.from("marketplace-media").download(rawPath);
+        const { data, error } = await supabaseAdmin.storage
+          .from("marketplace-media")
+          .download(rawPath);
         if (error !== null || data === null) {
           return new Response("Not found", { status: 404 });
         }
 
-        const contentType = data.type !== "" ? data.type : "application/octet-stream";
+        const contentType = data.type === "" ? "application/octet-stream" : data.type;
         return new Response(data, {
           status: 200,
           headers: {

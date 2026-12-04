@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "../lib/i18n";
 import { AuthProvider } from "../lib/auth";
+import { MaintenanceGate } from "../components/MaintenanceGate";
 
 function NotFoundComponent() {
   return (
@@ -90,7 +91,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:title", content: "MEGA Marketplace — Buy, Sell & Connect in Algeria" },
       {
         property: "og:description",
-        content: "Buy and sell cars, real estate, phones, electronics and more across Algeria's 69 Wilayas.",
+        content:
+          "Buy and sell cars, real estate, phones, electronics and more across Algeria's 69 Wilayas.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -136,7 +138,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <AuthProvider>
-          <Outlet />
+          <MaintenanceGate>
+            <Outlet />
+          </MaintenanceGate>
           <Toaster position="top-center" richColors />
         </AuthProvider>
       </I18nProvider>

@@ -9,7 +9,11 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Log In — MEGA Marketplace Algeria" },
-      { name: "description", content: "Sign in to your MEGA Marketplace account to post ads, chat with buyers, and manage your listings." },
+      {
+        name: "description",
+        content:
+          "Sign in to your MEGA Marketplace account to post ads, chat with buyers, and manage your listings.",
+      },
       { property: "og:title", content: "Log In — MEGA Marketplace" },
       { property: "og:description", content: "Sign in to MEGA Marketplace Algeria." },
       { property: "og:type", content: "website" },
@@ -27,7 +31,7 @@ function LoginPage(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false);
   const [resetSent, setResetSent] = useState(false);
 
-  async function handleLogin(e: React.FormEvent): Promise<void> {
+  async function handleLogin(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     setSubmitting(true);
     const { error } = await supabase.auth.signInWithPassword({
@@ -43,7 +47,7 @@ function LoginPage(): React.JSX.Element {
     void navigate({ to: "/dashboard" });
   }
 
-  async function handleForgot(e: React.FormEvent): Promise<void> {
+  async function handleForgot(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (email.trim() === "") {
       toast.error("Please enter your email address");
@@ -105,7 +109,9 @@ function LoginPage(): React.JSX.Element {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                  }}
                   placeholder="you@example.com"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
@@ -119,7 +125,9 @@ function LoginPage(): React.JSX.Element {
               </button>
               <button
                 type="button"
-                onClick={() => setForgotMode(false)}
+                onClick={() => {
+                  setForgotMode(false);
+                }}
                 className="w-full text-xs text-muted-foreground hover:text-foreground"
               >
                 Back to log in
@@ -135,7 +143,9 @@ function LoginPage(): React.JSX.Element {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                  }}
                   placeholder="you@example.com"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
@@ -145,7 +155,9 @@ function LoginPage(): React.JSX.Element {
                   <label className="text-xs font-semibold">Password</label>
                   <button
                     type="button"
-                    onClick={() => setForgotMode(true)}
+                    onClick={() => {
+                      setForgotMode(true);
+                    }}
                     className="text-xs font-semibold text-brand-pink hover:underline"
                   >
                     Forgot password?
@@ -155,7 +167,9 @@ function LoginPage(): React.JSX.Element {
                   type="password"
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                  }}
                   placeholder="••••••••"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />

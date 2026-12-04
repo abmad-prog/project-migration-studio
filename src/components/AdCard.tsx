@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { formatDzd } from "@/lib/algeria-locations";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
-import { toggleFavoriteAd, type AdWithRelations } from "@/lib/marketplace";
+import { toggleFavoriteAd } from "@/lib/marketplace";
+import type { AdWithRelations } from "@/lib/marketplace";
 import { cn } from "@/lib/utils";
 
 interface AdCardProps {
@@ -15,7 +16,11 @@ interface AdCardProps {
   onFavoriteChange?: (adId: string, favorited: boolean) => void;
 }
 
-export function AdCard({ ad, initialFavorited = false, onFavoriteChange }: AdCardProps): React.JSX.Element {
+export function AdCard({
+  ad,
+  initialFavorited = false,
+  onFavoriteChange,
+}: AdCardProps): React.JSX.Element {
   const [favorited, setFavorited] = useState(initialFavorited);
   const { userId } = useAuth();
   const { lang, t } = useI18n();
@@ -52,17 +57,17 @@ export function AdCard({ ad, initialFavorited = false, onFavoriteChange }: AdCar
     <Link to="/ads/$id" params={{ id: ad.id }} className="group block">
       <div className="bg-card rounded-2xl shadow-card border border-border overflow-hidden transition-all duration-200 group-hover:shadow-card-hover group-hover:-translate-y-0.5">
         <div className="relative aspect-[16/10] bg-muted overflow-hidden">
-          {firstImage !== undefined ? (
+          {firstImage === undefined ? (
+            <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
+              No photo
+            </div>
+          ) : (
             <img
               src={firstImage}
               alt={ad.title}
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
             />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">
-              No photo
-            </div>
           )}
 
           {ad.is_featured && (
@@ -79,7 +84,9 @@ export function AdCard({ ad, initialFavorited = false, onFavoriteChange }: AdCar
           >
             <Heart
               size={18}
-              className={cn(favorited ? "fill-brand-pink text-brand-pink" : "text-muted-foreground")}
+              className={cn(
+                favorited ? "fill-brand-pink text-brand-pink" : "text-muted-foreground",
+              )}
             />
           </button>
 
@@ -90,9 +97,13 @@ export function AdCard({ ad, initialFavorited = false, onFavoriteChange }: AdCar
 
         <div className="p-4">
           <div className="flex items-baseline justify-between gap-2">
-            <p className="text-lg font-extrabold text-brand-gradient">{formatDzd(ad.price, lang)}</p>
+            <p className="text-lg font-extrabold text-brand-gradient">
+              {formatDzd(ad.price, lang)}
+            </p>
             {ad.negotiable && (
-              <span className="text-[11px] font-medium text-muted-foreground">{t("negotiable")}</span>
+              <span className="text-[11px] font-medium text-muted-foreground">
+                {t("negotiable")}
+              </span>
             )}
           </div>
           <h3 className="text-sm font-semibold text-foreground mt-1 line-clamp-1">{ad.title}</h3>
@@ -101,7 +112,7 @@ export function AdCard({ ad, initialFavorited = false, onFavoriteChange }: AdCar
               <MapPin size={13} className="shrink-0" />
               <span className="truncate">
                 {ad.wilaya}
-                {ad.commune !== "" ? `, ${ad.commune}` : ""}
+                {ad.commune === "" ? "" : `, ${ad.commune}`}
               </span>
             </span>
             <span className="shrink-0 whitespace-nowrap">

@@ -1,27 +1,25 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { BookmarkPlus, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { BookmarkPlus, RotateCcw, Search, SlidersHorizontal, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AdCard } from "@/components/AdCard";
+import { PriceRangeFilter } from "@/components/PriceRangeFilter";
 import { PublicShell } from "@/components/PublicShell";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  ALGERIA_WILAYAS,
-  DELIVERY_OPTIONS,
-  getCommunesForWilaya,
-  PAYMENT_OPTIONS,
-} from "@/lib/algeria-locations";
+import { ALGERIA_WILAYAS, getCommunesForWilaya, PAYMENT_OPTIONS } from "@/lib/algeria-locations";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import {
   fetchAds,
   fetchCategories,
+  fetchDeliveryCompanies,
   fetchFavoriteAdIds,
   getLocalizedCategoryName,
-  type AdSearchFilters,
+  getLocalizedDeliveryName,
 } from "@/lib/marketplace";
+import type { AdSearchFilters } from "@/lib/marketplace";
 
 const searchSchema = z.object({
   q: z.string().optional(),
@@ -44,7 +42,8 @@ export const Route = createFileRoute("/search")({
       { title: "Search Listings — MEGA Marketplace Algeria" },
       {
         name: "description",
-        content: "Filter classified ads across Algeria's 69 Wilayas by category, commune, DZD price, condition, delivery, and payment options.",
+        content:
+          "Filter classified ads across Algeria's 69 Wilayas by category, commune, DZD price, condition, delivery, and payment options.",
       },
       { property: "og:title", content: "Search Listings — MEGA Marketplace" },
       { property: "og:description", content: "Find deals across all 69 Wilayas in DZD." },
@@ -55,6 +54,44 @@ export const Route = createFileRoute("/search")({
   component: SearchPage,
 });
 
+function toFilters(search: z.infer<typeof searchSchema>): AdSearchFilters {
+  const filters: AdSearchFilters = {};
+  if (search.q !== undefined) {
+    filters.q = search.q;
+  }
+  if (search.category !== undefined) {
+    filters.category = search.category;
+  }
+  if (search.wilaya !== undefined) {
+    filters.wilaya = search.wilaya;
+  }
+  if (search.commune !== undefined) {
+    filters.commune = search.commune;
+  }
+  if (search.condition !== undefined) {
+    filters.condition = search.condition;
+  }
+  if (search.minPrice !== undefined) {
+    filters.minPrice = search.minPrice;
+  }
+  if (search.maxPrice !== undefined) {
+    filters.maxPrice = search.maxPrice;
+  }
+  if (search.negotiable !== undefined) {
+    filters.negotiable = search.negotiable;
+  }
+  if (search.delivery !== undefined) {
+    filters.delivery = search.delivery;
+  }
+  if (search.payment !== undefined) {
+    filters.payment = search.payment;
+  }
+  if (search.sort !== undefined) {
+    filters.sort = search.sort;
+  }
+  return filters;
+}
+
 function SearchPage(): React.JSX.Element {
   const search = Route.useSearch();
   const navigate = useNavigate();
@@ -63,32 +100,27 @@ function SearchPage(): React.JSX.Element {
   const [keyword, setKeyword] = useState(search.q ?? "");
   const [savingSearch, setSavingSearch] = useState(false);
 
-  const filters: AdSearchFilters = {
-    ...(search.q !== undefined ? { q: search.q } : {}),
-    ...(search.category !== undefined ? { category: search.category } : {}),
-    ...(search.wilaya !== undefined ? { wilaya: search.wilaya } : {}),
-    ...(search.commune !== undefined ? { commune: search.commune } : {}),
-    ...(search.condition !== undefined ? { condition: search.condition } : {}),
-    ...(search.minPrice !== undefined ? { minPrice: search.minPrice } : {}),
-    ...(search.maxPrice !== undefined ? { maxPrice: search.maxPrice } : {}),
-    ...(search.negotiable !== undefined ? { negotiable: search.negotiable } : {}),
-    ...(search.delivery !== undefined ? { delivery: search.delivery } : {}),
-    ...(search.payment !== undefined ? { payment: search.payment } : {}),
-    ...(search.sort !== undefined ? { sort: search.sort } : {}),
-  };
+  const filters = toFilters(search);
 
-  const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: fetchCategories,
+  });
+  const { data: deliveryCompanies = [] } = useQuery({
+    queryKey: ["delivery-companies"],
+    queryFn: () => fetchDeliveryCompanies(false),
+  });
   const { data: ads = [], isLoading } = useQuery({
     queryKey: ["ads", "search", filters],
     queryFn: () => fetchAds(filters),
   });
   const { data: favoriteIds = [] } = useQuery({
     queryKey: ["favorite-ids", userId],
-    queryFn: () => (userId !== null ? fetchFavoriteAdIds(userId) : Promise.resolve([])),
+    queryFn: () => (userId === null ? Promise.resolve([]) : fetchFavoriteAdIds(userId)),
     enabled: userId !== null,
   });
 
-  const communes = search.wilaya !== undefined ? getCommunesForWilaya(search.wilaya) : [];
+  const communes = search.wilaya === undefined ? [] : getCommunesForWilaya(search.wilaya);
   const favSet = new Set(favoriteIds);
 
   function updateFilter(patch: Partial<z.infer<typeof searchSchema>>): void {
@@ -138,16 +170,21 @@ function SearchPage(): React.JSX.Element {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              updateFilter({ q: keyword.trim() !== "" ? keyword.trim() : undefined });
+              updateFilter({ q: keyword.trim() === "" ? undefined : keyword.trim() });
             }}
             className="flex flex-col sm:flex-row gap-3"
           >
             <div className="relative flex-1">
-              <Search size={18} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search
+                size={18}
+                className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+              />
               <input
                 type="search"
                 value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
+                onChange={(e) => {
+                  setKeyword(e.target.value);
+                }}
                 placeholder={t("searchPlaceholder")}
                 className="w-full h-11 ps-10 pe-4 rounded-xl bg-muted border border-border focus:bg-card focus:border-brand-pink outline-none text-sm"
               />
@@ -172,7 +209,9 @@ function SearchPage(): React.JSX.Element {
             <select
               aria-label="Category"
               value={search.category ?? ""}
-              onChange={(e) => updateFilter({ category: e.target.value !== "" ? e.target.value : undefined })}
+              onChange={(e) => {
+                updateFilter({ category: e.target.value === "" ? undefined : e.target.value });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
             >
               <option value="">{t("allCategories")}</option>
@@ -186,12 +225,12 @@ function SearchPage(): React.JSX.Element {
             <select
               aria-label="Wilaya"
               value={search.wilaya ?? ""}
-              onChange={(e) =>
+              onChange={(e) => {
                 updateFilter({
-                  wilaya: e.target.value !== "" ? e.target.value : undefined,
+                  wilaya: e.target.value === "" ? undefined : e.target.value,
                   commune: undefined,
-                })
-              }
+                });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
             >
               <option value="">{t("allWilayas")}</option>
@@ -206,7 +245,9 @@ function SearchPage(): React.JSX.Element {
               aria-label="Commune"
               value={search.commune ?? ""}
               disabled={communes.length === 0}
-              onChange={(e) => updateFilter({ commune: e.target.value !== "" ? e.target.value : undefined })}
+              onChange={(e) => {
+                updateFilter({ commune: e.target.value === "" ? undefined : e.target.value });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none disabled:opacity-50"
             >
               <option value="">{t("allCommunes")}</option>
@@ -220,7 +261,9 @@ function SearchPage(): React.JSX.Element {
             <select
               aria-label="Condition"
               value={search.condition ?? ""}
-              onChange={(e) => updateFilter({ condition: e.target.value !== "" ? e.target.value : undefined })}
+              onChange={(e) => {
+                updateFilter({ condition: e.target.value === "" ? undefined : e.target.value });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
             >
               <option value="">{t("allConditions")}</option>
@@ -229,38 +272,18 @@ function SearchPage(): React.JSX.Element {
               <option value="REFURBISHED">{t("conditionRefurbished")}</option>
             </select>
 
-            <input
-              type="number"
-              min={0}
-              placeholder={t("minPrice")}
-              value={search.minPrice ?? ""}
-              onChange={(e) =>
-                updateFilter({ minPrice: e.target.value !== "" ? Number(e.target.value) : undefined })
-              }
-              className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
-            />
-
-            <input
-              type="number"
-              min={0}
-              placeholder={t("maxPrice")}
-              value={search.maxPrice ?? ""}
-              onChange={(e) =>
-                updateFilter({ maxPrice: e.target.value !== "" ? Number(e.target.value) : undefined })
-              }
-              className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
-            />
-
             <select
               aria-label="Delivery"
               value={search.delivery ?? ""}
-              onChange={(e) => updateFilter({ delivery: e.target.value !== "" ? e.target.value : undefined })}
+              onChange={(e) => {
+                updateFilter({ delivery: e.target.value === "" ? undefined : e.target.value });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
             >
               <option value="">{t("deliveryOptions")}</option>
-              {DELIVERY_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt[lang]}
+              {deliveryCompanies.map((company) => (
+                <option key={company.id} value={company.slug}>
+                  {getLocalizedDeliveryName(company, lang)}
                 </option>
               ))}
             </select>
@@ -268,7 +291,9 @@ function SearchPage(): React.JSX.Element {
             <select
               aria-label="Payment"
               value={search.payment ?? ""}
-              onChange={(e) => updateFilter({ payment: e.target.value !== "" ? e.target.value : undefined })}
+              onChange={(e) => {
+                updateFilter({ payment: e.target.value === "" ? undefined : e.target.value });
+              }}
               className="h-10 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
             >
               <option value="">{t("paymentOptions")}</option>
@@ -280,16 +305,30 @@ function SearchPage(): React.JSX.Element {
             </select>
           </div>
 
+          <PriceRangeFilter
+            key={`${search.minPrice ?? ""}-${search.maxPrice ?? ""}`}
+            min={search.minPrice}
+            max={search.maxPrice}
+            onApply={(minPrice, maxPrice) => {
+              updateFilter({ minPrice, maxPrice });
+            }}
+          />
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <label className="inline-flex items-center gap-2 text-sm text-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={search.negotiable === true}
-                onChange={(e) => updateFilter({ negotiable: e.target.checked ? true : undefined })}
-                className="rounded border-border"
-              />
-              {t("negotiable")}
-            </label>
+            <button
+              type="button"
+              aria-pressed={search.negotiable === true}
+              onClick={() => {
+                updateFilter({ negotiable: search.negotiable === true ? undefined : true });
+              }}
+              className={
+                search.negotiable === true
+                  ? "h-9 px-4 rounded-full bg-brand-gradient text-primary-foreground text-xs font-semibold inline-flex items-center gap-1.5"
+                  : "h-9 px-4 rounded-full border border-brand-pink text-brand-pink text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-secondary"
+              }
+            >
+              <Tag size={14} /> {t("deals")}
+            </button>
 
             <div className="flex items-center gap-2">
               <SlidersHorizontal size={15} className="text-muted-foreground" />
@@ -298,7 +337,12 @@ function SearchPage(): React.JSX.Element {
                 value={search.sort ?? "newest"}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === "newest" || val === "price_asc" || val === "price_desc" || val === "popular") {
+                  if (
+                    val === "newest" ||
+                    val === "price_asc" ||
+                    val === "price_desc" ||
+                    val === "popular"
+                  ) {
                     updateFilter({ sort: val });
                   }
                 }}
@@ -323,9 +367,7 @@ function SearchPage(): React.JSX.Element {
           </div>
         </div>
 
-        <div className="mb-4 text-sm text-muted-foreground font-medium">
-          {ads.length} result(s)
-        </div>
+        <div className="mb-4 text-sm text-muted-foreground font-medium">{ads.length} result(s)</div>
 
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -336,7 +378,9 @@ function SearchPage(): React.JSX.Element {
         ) : ads.length === 0 ? (
           <div className="bg-card border border-border rounded-3xl p-12 text-center shadow-card">
             <p className="text-lg font-bold text-foreground">No matching listings found</p>
-            <p className="text-sm text-muted-foreground mt-1">Try broadening your wilaya, price range, or category filters.</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Try broadening your wilaya, price range, or category filters.
+            </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">

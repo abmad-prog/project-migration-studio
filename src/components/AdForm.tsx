@@ -18,9 +18,8 @@ import {
   getLocalizedCategoryName,
   getLocalizedDeliveryName,
   uploadMarketplaceFile,
-  type AdCondition,
-  type AdRow,
 } from "@/lib/marketplace";
+import type { AdCondition, AdRow } from "@/lib/marketplace";
 
 export interface AdFormValues {
   title: string;
@@ -33,9 +32,9 @@ export interface AdFormValues {
   commune: string;
   phone: string | null;
   whatsapp: string | null;
-  delivery_options: string[];
-  payment_options: string[];
-  images: string[];
+  delivery_options: Array<string>;
+  payment_options: Array<string>;
+  images: Array<string>;
 }
 
 interface AdFormProps {
@@ -44,10 +43,21 @@ interface AdFormProps {
   onSubmit: (values: AdFormValues) => Promise<void>;
 }
 
+function toggleArray(list: Array<string>, id: string, setter: (v: Array<string>) => void): void {
+  if (list.includes(id)) {
+    setter(list.filter((item) => item !== id));
+  } else {
+    setter([...list, id]);
+  }
+}
+
 export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.JSX.Element {
   const { userId, profile, isBanned } = useAuth();
   const { lang } = useI18n();
-  const { data: categories = [] } = useQuery({ queryKey: ["categories"], queryFn: fetchCategories });
+  const { data: categories = [] } = useQuery({
+    queryKey: ["categories"],
+    queryFn: fetchCategories,
+  });
   const { data: deliveryCompanies = [] } = useQuery({
     queryKey: ["delivery-companies"],
     queryFn: () => fetchDeliveryCompanies(false),
@@ -60,7 +70,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [price, setPrice] = useState(initial !== undefined ? String(initial.price) : "");
+  const [price, setPrice] = useState(initial === undefined ? "" : String(initial.price));
   const [negotiable, setNegotiable] = useState(initial?.negotiable ?? false);
   const [condition, setCondition] = useState<AdCondition>(initial?.condition ?? "USED");
   const [categoryId, setCategoryId] = useState(initial?.category_id ?? "");
@@ -68,21 +78,17 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
   const [commune, setCommune] = useState(initial?.commune ?? profile?.commune ?? "");
   const [phone, setPhone] = useState(initial?.phone ?? profile?.phone ?? "");
   const [whatsapp, setWhatsapp] = useState(initial?.whatsapp ?? profile?.whatsapp ?? "");
-  const [deliveryOptions, setDeliveryOptions] = useState<string[]>(initial?.delivery_options ?? ["hand_to_hand"]);
-  const [paymentOptions, setPaymentOptions] = useState<string[]>(initial?.payment_options ?? ["cash"]);
-  const [images, setImages] = useState<string[]>(initial?.images ?? []);
+  const [deliveryOptions, setDeliveryOptions] = useState<Array<string>>(
+    initial?.delivery_options ?? ["hand_to_hand"],
+  );
+  const [paymentOptions, setPaymentOptions] = useState<Array<string>>(
+    initial?.payment_options ?? ["cash"],
+  );
+  const [images, setImages] = useState<Array<string>>(initial?.images ?? []);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const communes = getCommunesForWilaya(wilaya);
-
-  function toggleArray(list: string[], id: string, setter: (v: string[]) => void): void {
-    if (list.includes(id)) {
-      setter(list.filter((item) => item !== id));
-    } else {
-      setter([...list, id]);
-    }
-  }
 
   async function handleFiles(e: React.ChangeEvent<HTMLInputElement>): Promise<void> {
     if (userId === null || e.target.files === null) {
@@ -94,11 +100,13 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
     }
     setUploading(true);
     try {
-      const uploaded = await Promise.all(files.map((file) => uploadMarketplaceFile(userId, file, "ads")));
+      const uploaded = await Promise.all(
+        files.map((file) => uploadMarketplaceFile(userId, file, "ads")),
+      );
       setImages((prev) => [...prev, ...uploaded]);
       toast.success(`${uploaded.length} image(s) uploaded`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Image upload failed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Image upload failed");
     } finally {
       setUploading(false);
       e.target.value = "";
@@ -116,7 +124,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
       toast.error("Enter a valid price in DZD");
       return;
     }
-    const resolvedCategory = categoryId !== "" ? categoryId : (categories[0]?.id ?? "");
+    const resolvedCategory = categoryId === "" ? (categories[0]?.id ?? "") : categoryId;
     if (resolvedCategory === "") {
       toast.error("Please select a category");
       return;
@@ -141,8 +149,8 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
         category_id: resolvedCategory,
         wilaya,
         commune,
-        phone: phone.trim() !== "" ? phone.trim() : null,
-        whatsapp: whatsapp.trim() !== "" ? whatsapp.trim() : null,
+        phone: phone.trim() === "" ? null : phone.trim(),
+        whatsapp: whatsapp.trim() === "" ? null : whatsapp.trim(),
         delivery_options: deliveryOptions,
         payment_options: paymentOptions,
         images,
@@ -163,7 +171,10 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
         <label className="block text-sm font-bold">Photos (up to {maxImages})</label>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {images.map((url) => (
-            <div key={url} className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-border bg-muted">
+            <div
+              key={url}
+              className="relative aspect-[4/3] rounded-2xl overflow-hidden border border-border bg-muted"
+            >
               <img src={url} alt="" className="w-full h-full object-cover" />
               <button
                 type="button"
@@ -180,7 +191,9 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           {images.length < maxImages && (
             <label className="aspect-[4/3] rounded-2xl border-2 border-dashed border-border hover:border-brand-pink bg-muted/60 flex flex-col items-center justify-center gap-1.5 cursor-pointer text-muted-foreground hover:text-brand-pink transition-colors">
               <ImagePlus size={22} />
-              <span className="text-xs font-semibold">{uploading ? "Uploading..." : "Add Photos"}</span>
+              <span className="text-xs font-semibold">
+                {uploading ? "Uploading..." : "Add Photos"}
+              </span>
               <input
                 type="file"
                 accept="image/*"
@@ -217,7 +230,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
           <label className="block text-xs font-semibold mb-1.5">Category</label>
           <select
             required
-            value={categoryId !== "" ? categoryId : (categories[0]?.id ?? "")}
+            value={categoryId === "" ? (categories[0]?.id ?? "") : categoryId}
             onChange={(e) => {
               setCategoryId(e.target.value);
             }}

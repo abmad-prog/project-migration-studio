@@ -13,30 +13,33 @@ import {
   Smartphone,
   Tag,
   Wrench,
-  type LucideIcon,
 } from "lucide-react";
-import { getLocalizedCategoryName, type CategoryWithCount } from "@/lib/marketplace";
+import type { LucideIcon } from "lucide-react";
+import { getLocalizedCategoryName } from "@/lib/marketplace";
+import type { CategoryWithCount } from "@/lib/marketplace";
 import { useI18n } from "@/lib/i18n";
 
-const ICON_MAP: Record<string, LucideIcon> = {
-  Car,
-  Home,
-  Smartphone,
-  Laptop,
-  Armchair,
-  Shirt,
-  Briefcase,
-  Wrench,
-  PawPrint,
-  GraduationCap,
-  Dumbbell,
-  BookOpen,
-  Tag,
-};
+const ICON_MAP = new Map<string, LucideIcon>(
+  Object.entries({
+    Car,
+    Home,
+    Smartphone,
+    Laptop,
+    Armchair,
+    Shirt,
+    Briefcase,
+    Wrench,
+    PawPrint,
+    GraduationCap,
+    Dumbbell,
+    BookOpen,
+    Tag,
+  }),
+);
 
 export function CategoryCard({ category }: { category: CategoryWithCount }): React.JSX.Element {
   const { lang } = useI18n();
-  const Icon = ICON_MAP[category.icon] ?? Tag;
+  const Icon = ICON_MAP.get(category.icon) ?? Tag;
   const label = getLocalizedCategoryName(category, lang);
 
   return (

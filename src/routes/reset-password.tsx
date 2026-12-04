@@ -39,7 +39,7 @@ function ResetPasswordPage(): React.JSX.Element {
     };
   }, []);
 
-  async function handleSubmit(e: React.FormEvent): Promise<void> {
+  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (password.length < 8) {
       toast.error("Password must be at least 8 characters");
@@ -83,7 +83,9 @@ function ResetPasswordPage(): React.JSX.Element {
               required
               minLength={8}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+              }}
               className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
             />
           </div>
@@ -94,7 +96,9 @@ function ResetPasswordPage(): React.JSX.Element {
               required
               minLength={8}
               value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
+              onChange={(e) => {
+                setConfirm(e.target.value);
+              }}
               className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
             />
           </div>

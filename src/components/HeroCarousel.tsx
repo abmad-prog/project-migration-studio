@@ -13,24 +13,30 @@ export function HeroCarousel(): React.JSX.Element {
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, align: "start" });
   const [selected, setSelected] = useState(0);
 
-  const scrollTo = useCallback((idx: number): void => {
-    emblaApi?.scrollTo(idx);
-  }, [emblaApi]);
+  const scrollTo = useCallback(
+    (idx: number): void => {
+      emblaApi?.scrollTo(idx);
+    },
+    [emblaApi],
+  );
 
   useEffect(() => {
-    if (emblaApi === undefined) {
-      return;
+    let cleanup: (() => void) | undefined;
+    if (emblaApi !== undefined) {
+      const onSelect = (): void => {
+        setSelected(emblaApi.selectedScrollSnap());
+      };
+      onSelect();
+      emblaApi.on("select", onSelect);
+      const timer = window.setInterval(() => {
+        emblaApi.scrollNext();
+      }, 3500);
+      cleanup = () => {
+        window.clearInterval(timer);
+        emblaApi.off("select", onSelect);
+      };
     }
-    const onSelect = (): void => setSelected(emblaApi.selectedScrollSnap());
-    onSelect();
-    emblaApi.on("select", onSelect);
-    const timer = window.setInterval(() => {
-      emblaApi.scrollNext();
-    }, 3500);
-    return () => {
-      window.clearInterval(timer);
-      emblaApi.off("select", onSelect);
-    };
+    return cleanup;
   }, [emblaApi]);
 
   return (
@@ -54,7 +60,9 @@ export function HeroCarousel(): React.JSX.Element {
           <button
             key={slide.src}
             type="button"
-            onClick={() => scrollTo(idx)}
+            onClick={() => {
+              scrollTo(idx);
+            }}
             aria-label={`Slide ${idx + 1}`}
             className={cn(
               "rounded-full transition-all duration-300",

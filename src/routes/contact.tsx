@@ -9,7 +9,10 @@ export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
       { title: "Contact Us — MEGA Marketplace Algeria" },
-      { name: "description", content: "Reach the MEGA Marketplace team for support, moderation inquiries, or feedback." },
+      {
+        name: "description",
+        content: "Reach the MEGA Marketplace team for support, moderation inquiries, or feedback.",
+      },
       { property: "og:title", content: "Contact Us — MEGA Marketplace" },
       { property: "og:description", content: "Get in touch with MEGA Marketplace Algeria." },
       { property: "og:type", content: "website" },
@@ -27,7 +30,7 @@ function ContactPage(): React.JSX.Element {
   const [sent, setSent] = useState(false);
   const sendContact = useServerFn(submitContactMessage);
 
-  async function handleSubmit(e: React.FormEvent): Promise<void> {
+  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     setSubmitting(true);
     try {
@@ -37,8 +40,8 @@ function ContactPage(): React.JSX.Element {
       setEmail("");
       setMessage("");
       toast.success("Your message has been sent!");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send message");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send message");
     } finally {
       setSubmitting(false);
     }
@@ -58,7 +61,9 @@ function ContactPage(): React.JSX.Element {
           {sent ? (
             <div className="rounded-2xl bg-secondary p-6 text-center space-y-2">
               <p className="font-bold">Thank you for reaching out!</p>
-              <p className="text-sm text-muted-foreground">Our team has received your message and will reply soon.</p>
+              <p className="text-sm text-muted-foreground">
+                Our team has received your message and will reply soon.
+              </p>
             </div>
           ) : (
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -69,7 +74,9 @@ function ContactPage(): React.JSX.Element {
                   required
                   minLength={2}
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                  }}
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
               </div>
@@ -79,7 +86,9 @@ function ContactPage(): React.JSX.Element {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                  }}
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
               </div>
@@ -90,7 +99,9 @@ function ContactPage(): React.JSX.Element {
                   minLength={10}
                   rows={5}
                   value={message}
-                  onChange={(e) => setMessage(e.target.value)}
+                  onChange={(e) => {
+                    setMessage(e.target.value);
+                  }}
                   className="w-full p-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
               </div>

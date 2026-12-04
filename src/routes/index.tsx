@@ -21,7 +21,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "MEGA Marketplace — Algeria's 69 Wilayas Classifieds" },
       {
         property: "og:description",
-        content: "Buy and sell locally in DZD with Cash on Delivery, BaridiMob, and instant WhatsApp/chat.",
+        content:
+          "Buy and sell locally in DZD with Cash on Delivery, BaridiMob, and instant WhatsApp/chat.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -46,7 +47,7 @@ function HomePage(): React.JSX.Element {
 
   const { data: favoriteIds = [] } = useQuery({
     queryKey: ["favorite-ids", userId],
-    queryFn: () => (userId !== null ? fetchFavoriteAdIds(userId) : Promise.resolve([])),
+    queryFn: () => (userId === null ? Promise.resolve([]) : fetchFavoriteAdIds(userId)),
     enabled: userId !== null,
   });
 
@@ -60,8 +61,14 @@ function HomePage(): React.JSX.Element {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex items-center justify-between mb-7">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">{t("browseByCategory")}</h2>
-          <Link to="/search" search={{}} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+            {t("browseByCategory")}
+          </h2>
+          <Link
+            to="/search"
+            search={{}}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline"
+          >
             {t("viewAll")} <ArrowRight size={16} />
           </Link>
         </div>
@@ -88,7 +95,11 @@ function HomePage(): React.JSX.Element {
               <Sparkles size={22} className="text-brand-pink" />
               {t("featuredListings")}
             </h2>
-            <Link to="/search" search={{ sort: "popular" }} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline">
+            <Link
+              to="/search"
+              search={{ sort: "popular" }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline"
+            >
               {t("viewAll")} <ArrowRight size={16} />
             </Link>
           </div>
@@ -102,8 +113,14 @@ function HomePage(): React.JSX.Element {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">{t("latestListings")}</h2>
-          <Link to="/search" search={{}} className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
+            {t("latestListings")}
+          </h2>
+          <Link
+            to="/search"
+            search={{}}
+            className="inline-flex items-center gap-1 text-sm font-semibold text-brand-pink hover:underline"
+          >
             {t("viewAll")} <ArrowRight size={16} />
           </Link>
         </div>
@@ -119,7 +136,7 @@ function HomePage(): React.JSX.Element {
             <h3 className="text-xl font-bold text-foreground">{t("noListingsYet")}</h3>
             <p className="text-sm text-muted-foreground mt-2">{t("beFirstToPost")}</p>
             <Link
-              to={userId !== null ? "/dashboard/create" : "/signup"}
+              to={userId === null ? "/signup" : "/dashboard/create"}
               className="mt-5 inline-flex items-center gap-2 bg-brand-gradient text-primary-foreground px-6 py-3 rounded-xl text-sm font-semibold shadow-card hover:opacity-95"
             >
               <Plus size={18} /> {t("postAd")}
@@ -138,10 +155,12 @@ function HomePage(): React.JSX.Element {
         <div className="rounded-3xl bg-brand-gradient p-8 sm:p-12 text-primary-foreground shadow-card-hover flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="max-w-xl">
             <h2 className="text-2xl sm:text-3xl font-extrabold">{t("sellCtaTitle")}</h2>
-            <p className="text-sm sm:text-base text-primary-foreground/85 mt-2">{t("sellCtaSub")}</p>
+            <p className="text-sm sm:text-base text-primary-foreground/85 mt-2">
+              {t("sellCtaSub")}
+            </p>
           </div>
           <Link
-            to={userId !== null ? "/dashboard/create" : "/signup"}
+            to={userId === null ? "/signup" : "/dashboard/create"}
             className="shrink-0 inline-flex items-center gap-2 bg-card text-brand-pink px-6 py-3.5 rounded-xl font-bold text-sm shadow-card hover:scale-[1.02] transition-transform"
           >
             <Plus size={18} /> {t("postAd")}

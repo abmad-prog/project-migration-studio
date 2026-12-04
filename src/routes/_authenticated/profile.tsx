@@ -4,7 +4,11 @@ import { Camera } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
-import { ALGERIA_WILAYAS, getCommunesForWilaya, isValidAlgerianPhone } from "@/lib/algeria-locations";
+import {
+  ALGERIA_WILAYAS,
+  getCommunesForWilaya,
+  isValidAlgerianPhone,
+} from "@/lib/algeria-locations";
 import { useAuth } from "@/lib/auth";
 import { uploadMarketplaceFile } from "@/lib/marketplace";
 
@@ -12,7 +16,10 @@ export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
     meta: [
       { title: "Profile — MEGA Marketplace" },
-      { name: "description", content: "Manage your seller profile, avatar, Algerian phone number, and Wilaya." },
+      {
+        name: "description",
+        content: "Manage your seller profile, avatar, Algerian phone number, and Wilaya.",
+      },
       { property: "og:title", content: "Profile — MEGA Marketplace" },
       { property: "og:description", content: "Edit your MEGA Marketplace profile." },
       { property: "og:type", content: "website" },
@@ -56,14 +63,14 @@ function ProfilePage(): React.JSX.Element {
       const url = await uploadMarketplaceFile(userId, file, "avatars");
       setAvatar(url);
       toast.success("Avatar uploaded — click Save Profile to apply");
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Upload failed");
     } finally {
       e.target.value = "";
     }
   }
 
-  async function handleSave(e: React.FormEvent): Promise<void> {
+  async function handleSave(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (userId === null) {
       return;
@@ -81,11 +88,11 @@ function ProfilePage(): React.JSX.Element {
       .from("profiles")
       .update({
         name: name.trim(),
-        phone: phone.trim() !== "" ? phone.trim() : null,
-        whatsapp: whatsapp.trim() !== "" ? whatsapp.trim() : null,
+        phone: phone.trim() === "" ? null : phone.trim(),
+        whatsapp: whatsapp.trim() === "" ? null : whatsapp.trim(),
         wilaya,
-        commune: commune !== "" ? commune : null,
-        bio: bio.trim() !== "" ? bio.trim() : null,
+        commune: commune === "" ? null : commune,
+        bio: bio.trim() === "" ? null : bio.trim(),
         avatar,
         updated_at: new Date().toISOString(),
       })
@@ -103,18 +110,26 @@ function ProfilePage(): React.JSX.Element {
     <DashboardShell>
       <div className="max-w-2xl space-y-6">
         <h1 className="text-2xl sm:text-3xl font-extrabold">Seller Profile</h1>
-        <form onSubmit={(e) => void handleSave(e)} className="bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-card space-y-5">
+        <form
+          onSubmit={(e) => void handleSave(e)}
+          className="bg-card border border-border rounded-3xl p-6 sm:p-8 shadow-card space-y-5"
+        >
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 rounded-full bg-brand-gradient text-primary-foreground text-xl font-bold flex items-center justify-center overflow-hidden">
-              {avatar !== null ? (
-                <img src={avatar} alt={name} className="w-full h-full object-cover" />
-              ) : (
+              {avatar === null ? (
                 (name || "U").slice(0, 2).toUpperCase()
+              ) : (
+                <img src={avatar} alt={name} className="w-full h-full object-cover" />
               )}
             </div>
             <label className="px-4 py-2 rounded-xl border border-border bg-muted hover:bg-accent text-xs font-semibold inline-flex items-center gap-2 cursor-pointer">
               <Camera size={15} /> Change Photo
-              <input type="file" accept="image/*" onChange={(e) => void handleAvatarUpload(e)} className="hidden" />
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => void handleAvatarUpload(e)}
+                className="hidden"
+              />
             </label>
           </div>
 
@@ -125,7 +140,9 @@ function ProfilePage(): React.JSX.Element {
                 type="text"
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                }}
                 className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
               />
             </div>
@@ -134,7 +151,9 @@ function ProfilePage(): React.JSX.Element {
               <input
                 type="tel"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                }}
                 placeholder="0550 12 34 56"
                 className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none"
               />
@@ -144,7 +163,9 @@ function ProfilePage(): React.JSX.Element {
               <input
                 type="tel"
                 value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
+                onChange={(e) => {
+                  setWhatsapp(e.target.value);
+                }}
                 placeholder="0550 12 34 56"
                 className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none"
               />
@@ -170,7 +191,9 @@ function ProfilePage(): React.JSX.Element {
               <label className="block text-xs font-semibold mb-1.5">Commune</label>
               <select
                 value={commune}
-                onChange={(e) => setCommune(e.target.value)}
+                onChange={(e) => {
+                  setCommune(e.target.value);
+                }}
                 className="w-full h-11 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
               >
                 <option value="">Select commune</option>
@@ -186,7 +209,9 @@ function ProfilePage(): React.JSX.Element {
               <textarea
                 rows={3}
                 value={bio}
-                onChange={(e) => setBio(e.target.value)}
+                onChange={(e) => {
+                  setBio(e.target.value);
+                }}
                 className="w-full p-4 rounded-xl bg-muted border border-border text-sm outline-none"
               />
             </div>

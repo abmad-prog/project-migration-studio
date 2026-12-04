@@ -74,7 +74,9 @@ export function getLocalizedDeliveryName(
   return company.name;
 }
 
-export async function fetchDeliveryCompanies(includeInactive = false): Promise<DeliveryCompanyRow[]> {
+export async function fetchDeliveryCompanies(
+  includeInactive = false,
+): Promise<Array<DeliveryCompanyRow>> {
   let query = supabase
     .from("delivery_companies")
     .select("*")
@@ -103,7 +105,7 @@ export async function fetchPlatformSettings(): Promise<PlatformSettingsRow | nul
 }
 
 export async function fetchPublicSellerProfiles(
-  userIds: string[],
+  userIds: Array<string>,
 ): Promise<Map<string, PublicSellerProfile>> {
   const uniqueIds = Array.from(new Set(userIds.filter((uid) => uid !== "")));
   const map = new Map<string, PublicSellerProfile>();
@@ -122,7 +124,7 @@ export async function fetchPublicSellerProfiles(
   return map;
 }
 
-export async function fetchCategories(): Promise<CategoryWithCount[]> {
+export async function fetchCategories(): Promise<Array<CategoryWithCount>> {
   const [catsRes, adsRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order", { ascending: true }),
     supabase.from("ads").select("category_id").eq("status", "ACTIVE"),
@@ -137,13 +139,12 @@ export async function fetchCategories(): Promise<CategoryWithCount[]> {
     counts.set(row.category_id, (counts.get(row.category_id) ?? 0) + 1);
   }
 
-  return (catsRes.data ?? []).map((cat) => ({
-    ...cat,
-    adCount: counts.get(cat.id) ?? 0,
-  }));
+  return (catsRes.data ?? []).map((cat) =>
+    Object.assign(cat, { adCount: counts.get(cat.id) ?? 0 }),
+  );
 }
 
-export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRelations[]> {
+export async function fetchAds(filters: AdSearchFilters = {}): Promise<Array<AdWithRelations>> {
   let query = supabase
     .from("ads")
     .select("*, categories(id, name, name_fr, name_ar, slug, icon)")
@@ -151,7 +152,9 @@ export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRel
 
   if (filters.q !== undefined && filters.q.trim() !== "") {
     const term = filters.q.trim();
-    query = query.or(`title.ilike.%${term}%,description.ilike.%${term}%,wilaya.ilike.%${term}%,commune.ilike.%${term}%`);
+    query = query.or(
+      `title.ilike.%${term}%,description.ilike.%${term}%,wilaya.ilike.%${term}%,commune.ilike.%${term}%`,
+    );
   }
   if (filters.wilaya !== undefined && filters.wilaya !== "") {
     query = query.eq("wilaya", filters.wilaya);
@@ -189,7 +192,9 @@ export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRel
   } else if (filters.sort === "popular") {
     query = query.order("views", { ascending: false });
   } else {
-    query = query.order("is_featured", { ascending: false }).order("created_at", { ascending: false });
+    query = query
+      .order("is_featured", { ascending: false })
+      .order("created_at", { ascending: false });
   }
 
   const { data, error } = await query.limit(60);
@@ -199,10 +204,9 @@ export async function fetchAds(filters: AdSearchFilters = {}): Promise<AdWithRel
 
   const rawRows = data ?? [];
   const sellerMap = await fetchPublicSellerProfiles(rawRows.map((r) => r.user_id));
-  const rows: AdWithRelations[] = rawRows.map((row) => ({
-    ...row,
-    profiles: sellerMap.get(row.user_id) ?? null,
-  }));
+  const rows: Array<AdWithRelations> = rawRows.map((row) =>
+    Object.assign(row, { profiles: sellerMap.get(row.user_id) ?? null }),
+  );
   if (filters.category !== undefined && filters.category !== "") {
     return rows.filter((ad) => ad.categories?.slug === filters.category);
   }
@@ -229,9 +233,13 @@ export async function fetchAdById(id: string): Promise<AdWithRelations | null> {
   };
 }
 
-export async function uploadMarketplaceFile(userId: string, file: File, folder: string): Promise<string> {
+export async function uploadMarketplaceFile(
+  userId: string,
+  file: File,
+  folder: string,
+): Promise<string> {
   const ext = file.name.split(".").pop() ?? "jpg";
-  const safeExt = ext.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "jpg";
+  const safeExt = ext.replaceAll(/[^a-zA-Z0-9]/gu, "").slice(0, 8) || "jpg";
   const path = `${userId}/${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${safeExt}`;
 
   const { error } = await supabase.storage.from("marketplace-media").upload(path, file, {
@@ -245,7 +253,7 @@ export async function uploadMarketplaceFile(userId: string, file: File, folder: 
   return `/api/public/media?path=${encodeURIComponent(path)}`;
 }
 
-export async function fetchFavoriteAdIds(userId: string): Promise<string[]> {
+export async function fetchFavoriteAdIds(userId: string): Promise<Array<string>> {
   const { data, error } = await supabase.from("favorites").select("ad_id").eq("user_id", userId);
   if (error !== null) {
     throw new Error(error.message);
@@ -253,9 +261,17 @@ export async function fetchFavoriteAdIds(userId: string): Promise<string[]> {
   return (data ?? []).map((f) => f.ad_id);
 }
 
-export async function toggleFavoriteAd(userId: string, adId: string, currentlyFavorited: boolean): Promise<boolean> {
+export async function toggleFavoriteAd(
+  userId: string,
+  adId: string,
+  currentlyFavorited: boolean,
+): Promise<boolean> {
   if (currentlyFavorited) {
-    const { error } = await supabase.from("favorites").delete().eq("user_id", userId).eq("ad_id", adId);
+    const { error } = await supabase
+      .from("favorites")
+      .delete()
+      .eq("user_id", userId)
+      .eq("ad_id", adId);
     if (error !== null) {
       throw new Error(error.message);
     }

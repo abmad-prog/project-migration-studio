@@ -3,12 +3,16 @@ import { z } from "zod";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  email: z.string().trim().email(),
+  email: z.string().trim().pipe(z.email()),
   message: z.string().trim().min(10).max(2000),
 });
 
+const safe = (v: string): string => v.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 export const submitContactMessage = createServerFn({ method: "POST" })
-  .inputValidator((input: { name: string; email: string; message: string }) => contactSchema.parse(input))
+  .validator((input: { name: string; email: string; message: string }) =>
+    contactSchema.parse(input),
+  )
   .handler(async ({ data }): Promise<{ ok: boolean; emailed: boolean }> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("contact_messages").insert({
@@ -22,7 +26,6 @@ export const submitContactMessage = createServerFn({ method: "POST" })
 
     const brevoKey = process.env["BREVO_API_KEY"];
     if (brevoKey !== undefined && brevoKey.trim() !== "") {
-      const safe = (v: string): string => v.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         headers: {

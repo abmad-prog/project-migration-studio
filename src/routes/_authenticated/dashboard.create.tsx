@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { AdForm, type AdFormValues } from "@/components/AdForm";
+import { AdForm } from "@/components/AdForm";
+import type { AdFormValues } from "@/components/AdForm";
 import { DashboardShell } from "@/components/DashboardShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
@@ -10,7 +11,10 @@ export const Route = createFileRoute("/_authenticated/dashboard/create")({
   head: () => ({
     meta: [
       { title: "Post a New Ad — MEGA Marketplace Algeria" },
-      { name: "description", content: "Publish a free listing in DZD across Algeria's 69 Wilayas." },
+      {
+        name: "description",
+        content: "Publish a free listing in DZD across Algeria's 69 Wilayas.",
+      },
       { property: "og:title", content: "Post a New Ad — MEGA Marketplace" },
       { property: "og:description", content: "Publish your listing on MEGA Marketplace." },
       { property: "og:type", content: "website" },

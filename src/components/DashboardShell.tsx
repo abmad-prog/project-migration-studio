@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bell,
@@ -14,6 +15,7 @@ import {
   User,
   X,
 } from "lucide-react";
+import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -24,6 +26,7 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { profile, isAdmin, unreadNotifications, signOut } = useAuth();
   const { t } = useI18n();
+  const unreadMessages = useUnreadMessages();
 
   const links: ReadonlyArray<{
     to:
@@ -52,7 +55,12 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
   const navContent = (
     <div className="flex flex-col h-full">
       <div className="px-5 py-5 border-b border-border">
-        <Link to="/" onClick={() => setOpen(false)}>
+        <Link
+          to="/"
+          onClick={() => {
+            setOpen(false);
+          }}
+        >
           <Logo />
         </Link>
       </div>
@@ -67,14 +75,23 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
             <Link
               key={item.to}
               to={item.to}
-              onClick={() => setOpen(false)}
+              onClick={() => {
+                setOpen(false);
+              }}
               className={cn(
                 "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors",
-                active ? "bg-brand-gradient text-primary-foreground shadow-card" : "text-foreground/75 hover:bg-muted",
+                active
+                  ? "bg-brand-gradient text-primary-foreground shadow-card"
+                  : "text-foreground/75 hover:bg-muted",
               )}
             >
               <item.icon size={18} />
               <span className="flex-1">{item.label}</span>
+              {item.to === "/messages" && unreadMessages > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-status-error text-primary-foreground text-[10px] font-bold">
+                  {unreadMessages}
+                </span>
+              )}
               {item.to === "/notifications" && unreadNotifications > 0 && (
                 <span className="px-1.5 py-0.5 rounded-full bg-status-error text-primary-foreground text-[10px] font-bold">
                   {unreadNotifications}
@@ -86,7 +103,9 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
         {isAdmin && (
           <Link
             to="/admin"
-            onClick={() => setOpen(false)}
+            onClick={() => {
+              setOpen(false);
+            }}
             className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-brand-pink hover:bg-secondary"
           >
             <Shield size={18} />
@@ -113,7 +132,12 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
       </aside>
       {open && (
         <>
-          <div className="lg:hidden fixed inset-0 z-40 bg-dark-surface/50" onClick={() => setOpen(false)} />
+          <div
+            className="lg:hidden fixed inset-0 z-40 bg-dark-surface/50"
+            onClick={() => {
+              setOpen(false);
+            }}
+          />
           <aside className="lg:hidden fixed inset-y-0 start-0 z-50 w-64 bg-card border-e border-border">
             {navContent}
           </aside>
@@ -121,14 +145,27 @@ export function DashboardShell({ children }: { children: ReactNode }): React.JSX
       )}
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="lg:hidden sticky top-0 z-30 h-14 bg-card border-b border-border px-4 flex items-center justify-between">
-          <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="p-2">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+            aria-label="Open navigation"
+            className="p-2"
+          >
             <Menu size={20} />
           </button>
           <Link to="/">
             <Logo />
           </Link>
           {open ? (
-            <button type="button" onClick={() => setOpen(false)} className="p-2">
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+              }}
+              className="p-2"
+            >
               <X size={20} />
             </button>
           ) : (

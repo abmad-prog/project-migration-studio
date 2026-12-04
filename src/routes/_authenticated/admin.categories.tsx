@@ -11,7 +11,10 @@ export const Route = createFileRoute("/_authenticated/admin/categories")({
   head: () => ({
     meta: [
       { title: "Manage Categories — MEGA Admin" },
-      { name: "description", content: "Create or remove localized EN/FR/AR marketplace categories." },
+      {
+        name: "description",
+        content: "Create or remove localized EN/FR/AR marketplace categories.",
+      },
       { property: "og:title", content: "Manage Categories — MEGA Admin" },
       { property: "og:description", content: "Category administration on MEGA Marketplace." },
       { property: "og:type", content: "website" },
@@ -33,13 +36,19 @@ function AdminCategoriesPage(): React.JSX.Element {
     queryFn: fetchCategories,
   });
 
-  async function handleAdd(e: React.FormEvent): Promise<void> {
+  async function handleAdd(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
-    const cleanSlug = (slug.trim() !== "" ? slug.trim() : name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"));
+    const cleanSlug =
+      slug.trim() === ""
+        ? name
+            .trim()
+            .toLowerCase()
+            .replaceAll(/[^a-z0-9]+/gu, "-")
+        : slug.trim();
     const { error } = await supabase.from("categories").insert({
       name: name.trim(),
-      name_fr: nameFr.trim() !== "" ? nameFr.trim() : name.trim(),
-      name_ar: nameAr.trim() !== "" ? nameAr.trim() : name.trim(),
+      name_fr: nameFr.trim() === "" ? name.trim() : nameFr.trim(),
+      name_ar: nameAr.trim() === "" ? name.trim() : nameAr.trim(),
       slug: cleanSlug,
       icon: "Tag",
       sort_order: categories.length + 1,
@@ -71,22 +80,64 @@ function AdminCategoriesPage(): React.JSX.Element {
       <div className="space-y-6">
         <h1 className="text-2xl sm:text-3xl font-extrabold">Categories</h1>
 
-        <form onSubmit={(e) => void handleAdd(e)} className="bg-card border border-border rounded-3xl p-5 shadow-card grid grid-cols-1 sm:grid-cols-5 gap-3">
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="English name" className="h-10 px-3 rounded-xl bg-muted border border-border text-sm" />
-          <input required value={nameFr} onChange={(e) => setNameFr(e.target.value)} placeholder="French name" className="h-10 px-3 rounded-xl bg-muted border border-border text-sm" />
-          <input required value={nameAr} onChange={(e) => setNameAr(e.target.value)} placeholder="Arabic name" className="h-10 px-3 rounded-xl bg-muted border border-border text-sm" />
-          <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="slug (optional)" className="h-10 px-3 rounded-xl bg-muted border border-border text-sm" />
-          <button type="submit" className="h-10 rounded-xl bg-brand-gradient text-primary-foreground text-sm font-semibold">
+        <form
+          onSubmit={(e) => void handleAdd(e)}
+          className="bg-card border border-border rounded-3xl p-5 shadow-card grid grid-cols-1 sm:grid-cols-5 gap-3"
+        >
+          <input
+            required
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+            placeholder="English name"
+            className="h-10 px-3 rounded-xl bg-muted border border-border text-sm"
+          />
+          <input
+            required
+            value={nameFr}
+            onChange={(e) => {
+              setNameFr(e.target.value);
+            }}
+            placeholder="French name"
+            className="h-10 px-3 rounded-xl bg-muted border border-border text-sm"
+          />
+          <input
+            required
+            value={nameAr}
+            onChange={(e) => {
+              setNameAr(e.target.value);
+            }}
+            placeholder="Arabic name"
+            className="h-10 px-3 rounded-xl bg-muted border border-border text-sm"
+          />
+          <input
+            value={slug}
+            onChange={(e) => {
+              setSlug(e.target.value);
+            }}
+            placeholder="slug (optional)"
+            className="h-10 px-3 rounded-xl bg-muted border border-border text-sm"
+          />
+          <button
+            type="submit"
+            className="h-10 rounded-xl bg-brand-gradient text-primary-foreground text-sm font-semibold"
+          >
             Add Category
           </button>
         </form>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {categories.map((cat) => (
-            <div key={cat.id} className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-3">
+            <div
+              key={cat.id}
+              className="bg-card border border-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-3"
+            >
               <div>
                 <p className="font-bold text-sm">{cat.name}</p>
-                <p className="text-xs text-muted-foreground">{cat.name_fr} · {cat.name_ar}</p>
+                <p className="text-xs text-muted-foreground">
+                  {cat.name_fr} · {cat.name_ar}
+                </p>
               </div>
               <button
                 type="button"

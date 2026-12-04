@@ -10,7 +10,10 @@ export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
       { title: "Create Account — MEGA Marketplace Algeria" },
-      { name: "description", content: "Join MEGA Marketplace Algeria to post free ads in DZD across all 69 Wilayas." },
+      {
+        name: "description",
+        content: "Join MEGA Marketplace Algeria to post free ads in DZD across all 69 Wilayas.",
+      },
       { property: "og:title", content: "Create Account — MEGA Marketplace" },
       { property: "og:description", content: "Sign up free on MEGA Marketplace Algeria." },
       { property: "og:type", content: "website" },
@@ -29,7 +32,7 @@ function SignupPage(): React.JSX.Element {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  async function handleSignup(e: React.FormEvent): Promise<void> {
+  async function handleSignup(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (name.trim().length < 2) {
       toast.error("Please enter your full name");
@@ -52,7 +55,7 @@ function SignupPage(): React.JSX.Element {
         emailRedirectTo: window.location.origin,
         data: {
           name: name.trim(),
-          phone: phone.trim() !== "" ? phone.trim() : null,
+          phone: phone.trim() === "" ? null : phone.trim(),
           wilaya,
         },
       },
@@ -83,7 +86,8 @@ function SignupPage(): React.JSX.Element {
           <div className="rounded-2xl bg-secondary p-5 text-center space-y-3">
             <p className="text-base font-bold text-foreground">Check your email to confirm</p>
             <p className="text-sm text-muted-foreground">
-              We sent a confirmation link to <strong>{email}</strong>. Click it to activate your account, then log in.
+              We sent a confirmation link to <strong>{email}</strong>. Click it to activate your
+              account, then log in.
             </p>
             <Link
               to="/login"
@@ -101,7 +105,9 @@ function SignupPage(): React.JSX.Element {
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                  }}
                   placeholder="Amine Benali"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
@@ -112,7 +118,9 @@ function SignupPage(): React.JSX.Element {
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                  }}
                   placeholder="amine@example.dz"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
@@ -123,7 +131,9 @@ function SignupPage(): React.JSX.Element {
                   <input
                     type="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                    }}
                     placeholder="0550 12 34 56"
                     className="w-full h-11 px-3.5 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                   />
@@ -132,7 +142,9 @@ function SignupPage(): React.JSX.Element {
                   <label className="block text-xs font-semibold mb-1">Wilaya</label>
                   <select
                     value={wilaya}
-                    onChange={(e) => setWilaya(e.target.value)}
+                    onChange={(e) => {
+                      setWilaya(e.target.value);
+                    }}
                     className="w-full h-11 px-3 rounded-xl bg-muted border border-border text-sm outline-none"
                   >
                     {ALGERIA_WILAYAS.map((w) => (
@@ -150,7 +162,9 @@ function SignupPage(): React.JSX.Element {
                   required
                   minLength={8}
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                  }}
                   placeholder="At least 8 characters"
                   className="w-full h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
