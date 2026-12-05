@@ -35,6 +35,7 @@ function NotificationsPage(): React.JSX.Element {
         .from("notifications")
         .select("*")
         .eq("user_id", userId)
+        .neq("type", "MESSAGE")
         .order("created_at", { ascending: false });
       if (error !== null) {
         throw new Error(error.message);
@@ -52,7 +53,8 @@ function NotificationsPage(): React.JSX.Element {
       .from("notifications")
       .update({ is_read: true })
       .eq("user_id", userId)
-      .eq("is_read", false);
+      .eq("is_read", false)
+      .neq("type", "MESSAGE");
     if (error !== null) {
       toast.error(error.message);
       return;
@@ -70,7 +72,9 @@ function NotificationsPage(): React.JSX.Element {
           {items.some((n) => !n.is_read) && (
             <button
               type="button"
-              onClick={() => void markAllRead()}
+              onClick={() => {
+                void markAllRead();
+              }}
               className="px-4 py-2 rounded-xl border border-border bg-card text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-muted"
             >
               <CheckCheck size={15} /> Mark all read

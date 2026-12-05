@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/messages")({
 
 function MessagesPage(): React.JSX.Element {
   const { conversationId } = Route.useSearch();
-  const { userId } = useAuth();
+  const { userId, refreshUnreadCounts } = useAuth();
   const queryClient = useQueryClient();
   const [activeId, setActiveId] = useState<string | null>(conversationId ?? null);
   const [text, setText] = useState("");
@@ -113,7 +113,27 @@ function MessagesPage(): React.JSX.Element {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length]);
 
-  async function sendMessage(e: React.FormEvent): Promise<void> {
+  useEffect(() => {
+    if (userId === null || activeId === null) {
+      return;
+    }
+    const hasUnread = messages.some((m) => m.recipient_id === userId && !m.is_read);
+    if (!hasUnread) {
+      return;
+    }
+    void supabase
+      .from("messages")
+      .update({ is_read: true })
+      .eq("conversation_id", activeId)
+      .eq("recipient_id", userId)
+      .eq("is_read", false)
+      .then(() => {
+        void queryClient.invalidateQueries({ queryKey: ["messages", activeId] });
+        void refreshUnreadCounts();
+      });
+  }, [activeId, messages, queryClient, refreshUnreadCounts, userId]);
+
+  async function sendMessage(e: React.SyntheticEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault();
     if (userId === null || activeId === null || text.trim() === "") {
       return;
@@ -183,7 +203,9 @@ function MessagesPage(): React.JSX.Element {
                 <button
                   key={conv.id}
                   type="button"
-                  onClick={() => setActiveId(conv.id)}
+                  onClick={() => {
+                    setActiveId(conv.id);
+                  }}
                   className={
                     selected
                       ? "w-full p-4 text-start bg-secondary border-b border-border flex items-center gap-3"
@@ -240,15 +262,29 @@ function MessagesPage(): React.JSX.Element {
                 })}
                 <div ref={bottomRef} />
               </div>
-              <form onSubmit={(e) => void sendMessage(e)} className="p-3 border-t border-border flex items-center gap-2">
+              <form
+                onSubmit={(e) => {
+                  void sendMessage(e);
+                }}
+                className="p-3 border-t border-border flex items-center gap-2"
+              >
                 <label className="p-2.5 rounded-xl bg-muted hover:bg-accent cursor-pointer text-muted-foreground">
                   <ImagePlus size={18} />
-                  <input type="file" accept="image/*" onChange={(e) => void sendImage(e)} className="hidden" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      void sendImage(e);
+                    }}
+                    className="hidden"
+                  />
                 </label>
                 <input
                   type="text"
                   value={text}
-                  onChange={(e) => setText(e.target.value)}
+                  onChange={(e) => {
+                    setText(e.target.value);
+                  }}
                   placeholder="Type a message..."
                   className="flex-1 h-11 px-4 rounded-xl bg-muted border border-border text-sm outline-none focus:border-brand-pink"
                 />
