@@ -20,7 +20,7 @@ import { useI18n, type Language } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { Logo } from "./Logo";
 
-const LANGUAGES: readonly Array<{ code: Language; label: string }> = [
+const LANGUAGES: ReadonlyArray<{ code: Language; label: string }> = [
   { code: "en", label: "EN" },
   { code: "fr", label: "FR" },
   { code: "ar", label: "عر" },

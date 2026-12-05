@@ -171,8 +171,8 @@ function AdDetailPage(): React.JSX.Element {
     );
   }
 
-  const phoneNumber = ad.phone ?? ad.profiles?.phone ?? null;
-  const whatsappRaw = ad.whatsapp ?? ad.profiles?.whatsapp ?? phoneNumber;
+  const phoneNumber = ad.phone ?? null;
+  const whatsappRaw = ad.whatsapp ?? phoneNumber;
   const whatsappFormatted = whatsappRaw !== null ? formatWhatsAppNumber(whatsappRaw) : null;
   const currentPhoto = ad.images[activeImg] ?? ad.images[0];
 
@@ -296,7 +296,7 @@ function AdDetailPage(): React.JSX.Element {
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-full bg-brand-gradient text-primary-foreground font-bold flex items-center justify-center overflow-hidden shrink-0">
                   {ad.profiles?.avatar !== null && ad.profiles?.avatar !== undefined ? (
-                    <img src={ad.profiles.avatar} alt={ad.profiles.name} className="w-full h-full object-cover" />
+                    <img src={ad.profiles.avatar} alt={ad.profiles.name ?? "Seller"} className="w-full h-full object-cover" />
                   ) : (
                     (ad.profiles?.name ?? "S").slice(0, 2).toUpperCase()
                   )}
@@ -306,7 +306,7 @@ function AdDetailPage(): React.JSX.Element {
                     {ad.profiles?.name ?? "Seller"}
                     {ad.profiles?.is_verified === true && <BadgeCheck size={16} className="text-status-info shrink-0" />}
                   </p>
-                  {ad.profiles?.created_at !== undefined && (
+                  {ad.profiles?.created_at !== undefined && ad.profiles?.created_at !== null && (
                     <p className="text-xs text-muted-foreground">
                       {t("memberSince")} {format(new Date(ad.profiles.created_at), "MMM yyyy")}
                     </p>

@@ -76,7 +76,7 @@ export function AdForm({ initial, submitLabel, onSubmit }: AdFormProps): React.J
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   const communes = getCommunesForWilaya(wilaya);
-  const steps: readonly Array<{ num: 1 | 2 | 3; label: string }> = [
+  const steps: ReadonlyArray<{ num: 1 | 2 | 3; label: string }> = [
     { num: 1, label: t("stepDetails") },
     { num: 2, label: t("stepPricingLocation") },
     { num: 3, label: t("stepPhotosPublish") },
